@@ -99,6 +99,7 @@ const DietPlan = () => {
       setEditingId(null);
       fetchPlans();
       fetchStats();
+      window.dispatchEvent(new Event('diet-data-updated'));
     } catch (error) {
       message.error('操作失败: ' + error.message);
     }
@@ -132,6 +133,7 @@ const DietPlan = () => {
           message.success('饮食计划删除成功');
           fetchPlans();
           fetchStats();
+          window.dispatchEvent(new Event('diet-data-updated'));
         } catch (error) {
           message.error('删除失败: ' + error.message);
         }
@@ -217,7 +219,7 @@ const DietPlan = () => {
   const mealForm = (mealName) => {
     const displayName = mealNameMap[mealName] || mealName;
     return (
-      <Form.Item name={mealName}>
+      <Form.Item>
         <Form.Item label={`${displayName} - 描述`} name={[mealName, 'description']} noStyle>
           <Input placeholder={`请输入${displayName}描述`} />
         </Form.Item>
@@ -239,74 +241,41 @@ const DietPlan = () => {
 
   return (
     <div className="diet-plan">
-      <Tabs activeKey={activeTab} onChange={setActiveTab}>
-        {/* 饮食计划管理标签页 */}
-        <Tabs.TabPane tab="饮食计划管理" key="1">
-          <Space direction="vertical" style={{ width: '100%' }} size="large">
-            <Button type="primary" icon={<PlusOutlined />} onClick={handleAddNew}>
-              新增计划
-            </Button>
-
-            <Table
-              columns={columns}
-              dataSource={plans}
-              loading={loading}
-              rowKey="_id"
-              pagination={{
-                pageSize: 10,
-                showSizeChanger: true,
-                showTotal: (total) => `共 ${total} 条`
-              }}
-            />
-          </Space>
-        </Tabs.TabPane>
-
-        {/* 营养统计标签页 */}
-        <Tabs.TabPane tab="营养统计" key="2">
-          {stats ? (
-            <Row gutter={[16, 16]}>
-              <Col xs={24} sm={12} lg={6}>
-                <Card>
-                  <Statistic
-                    title="总热量"
-                    value={stats.totalCalories || 0}
-                    suffix="kcal"
-                  />
-                </Card>
-              </Col>
-              <Col xs={24} sm={12} lg={6}>
-                <Card>
-                  <Statistic
-                    title="平均蛋白质"
-                    value={(stats.avgProtein || 0).toFixed(2)}
-                    suffix="g"
-                  />
-                </Card>
-              </Col>
-              <Col xs={24} sm={12} lg={6}>
-                <Card>
-                  <Statistic
-                    title="平均脂肪"
-                    value={(stats.avgFat || 0).toFixed(2)}
-                    suffix="g"
-                  />
-                </Card>
-              </Col>
-              <Col xs={24} sm={12} lg={6}>
-                <Card>
-                  <Statistic
-                    title="平均碳水"
-                    value={(stats.avgCarbs || 0).toFixed(2)}
-                    suffix="g"
-                  />
-                </Card>
-              </Col>
-            </Row>
-          ) : (
-            <p>加载统计数据中...</p>
-          )}
-        </Tabs.TabPane>
-      </Tabs>
+      <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        items={[
+          {
+            key: '1',
+            label: '饮食计划管理',
+            children: (
+              <Space direction="vertical" style={{ width: '100%' }} size="large">
+                <Button type="primary" icon={<PlusOutlined />} onClick={handleAddNew}>新增计划</Button>
+                <Table
+                  columns={columns}
+                  dataSource={plans}
+                  loading={loading}
+                  rowKey="_id"
+                  pagination={{ pageSize: 10, showSizeChanger: true, showTotal: (total) => `共 ${total} 条` }}
+                  scroll={{ x: 700 }}
+                />
+              </Space>
+            )
+          },
+          {
+            key: '2',
+            label: '营养统计',
+            children: stats ? (
+              <Row gutter={[16, 16]}>
+                <Col xs={24} sm={12} lg={6}><Card><Statistic title="总热量" value={stats.totalCalories || 0} suffix="kcal" /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均蛋白质" value={(stats.avgProtein || 0).toFixed(2)} suffix="g" /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均脂肪" value={(stats.avgFat || 0).toFixed(2)} suffix="g" /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均碳水" value={(stats.avgCarbs || 0).toFixed(2)} suffix="g" /></Card></Col>
+              </Row>
+            ) : <p>加载统计数据中...</p>
+          }
+        ]}
+      />
 
       {/* 创建/编辑模态框 */}
       <Modal

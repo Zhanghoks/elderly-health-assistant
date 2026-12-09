@@ -22,6 +22,25 @@ const ConversationSchema = new mongoose.Schema({
       type: String,
       required: true
     },
+    // 仅助手消息使用；保留当次真实检索来源与确定性检查结果。
+    sources: {
+      type: [{
+        id: String,
+        title: String,
+        category: String,
+        source: String
+      }],
+      default: undefined
+    },
+    answerCheck: {
+      type: mongoose.Schema.Types.Mixed,
+      default: undefined
+    },
+    riskLevel: {
+      type: String,
+      enum: ['emergency', 'high', 'normal'],
+      default: undefined
+    },
     timestamp: {
       type: Date,
       default: Date.now

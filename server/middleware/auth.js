@@ -1,12 +1,20 @@
 const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const { JWT_SECRET } = require('../config/jwt');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+// 从 Authorization header 提取 Token（不支持 query 传参，避免 Token 泄露到日志/浏览器历史）
+const extractToken = (req) => {
+  const header = req.headers.authorization;
+  if (header && header.startsWith('Bearer ')) {
+    return header.slice(7);
+  }
+  return null;
+};
 
 // 认证中间件 - 验证 JWT Token
 const auth = (req, res, next) => {
   try {
-    // 从 Authorization header 获取 token
-    const token = req.headers.authorization?.replace('Bearer ', '') || req.query.token;
+    const token = extractToken(req);
 
     if (!token) {
       return res.status(401).json({
@@ -48,7 +56,7 @@ const auth = (req, res, next) => {
 // 可选的认证中间件 - 不要求必须提供 token
 const optionalAuth = (req, res, next) => {
   try {
-    const token = req.headers.authorization?.replace('Bearer ', '') || req.query.token;
+    const token = extractToken(req);
 
     if (token) {
       const decoded = jwt.verify(token, JWT_SECRET);
@@ -61,7 +69,26 @@ const optionalAuth = (req, res, next) => {
   next();
 };
 
+// 角色实时从数据库读取，角色撤销或账号停用后无需等待旧 Token 过期。
+const requireRole = (...roles) => async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user?.userId).select('role isActive');
+    if (!user || !user.isActive) {
+      return res.status(401).json({ success: false, message: '用户不存在或已停用', error_code: 'USER_UNAVAILABLE' });
+    }
+    if (!roles.includes(user.role)) {
+      return res.status(403).json({ success: false, message: '当前账号没有此操作权限', error_code: 'FORBIDDEN' });
+    }
+    req.currentUser = user;
+    req.user.role = user.role;
+    next();
+  } catch (error) {
+    res.status(500).json({ success: false, message: '权限校验失败', error_code: 'AUTHORIZATION_FAILED' });
+  }
+};
+
 module.exports = {
   auth,
-  optionalAuth
+  optionalAuth,
+  requireRole
 };

@@ -1,6 +1,7 @@
-﻿# ---- 依赖 ----
+# ---- 依赖 ----
 node_modules/
 */node_modules/
+.venv/
 
 # ---- 构建产物 ----
 client/build/
@@ -35,3 +36,15 @@ Thumbs.db
 
 # ---- 工作临时目录 ----
 _work/
+
+# CMedQA2 数据集（体量大且为非商业许可，不提交）
+server/data/cmedqa/
+
+# 本地嵌入模型缓存（首次运行自动下载）
+server/.cache/
+
+# 本地媒体与浏览器验证环境
+.venv-media/
+media-output/
+verification/
+ffmpeg.exe

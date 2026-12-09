@@ -4,18 +4,18 @@ import { Spin } from 'antd';
 import { useAuth } from '../../context/AuthContext';
 
 // 受保护路由 - 要求用户已登录
-const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+const ProtectedRoute = ({ children, allowGuest = false }) => {
+  const { isAuthenticated, isGuest, isLoading } = useAuth();
 
   if (isLoading) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <Spin size="large" tip="加载中..." />
+        <Spin size="large" aria-label="正在加载" />
       </div>
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !(allowGuest && isGuest)) {
     return <Navigate to="/login" replace />;
   }
 

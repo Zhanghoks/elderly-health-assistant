@@ -270,32 +270,64 @@ exports.getNutritionStats = async (req, res) => {
   }
 };
 
+const MEAL_KEYS = ['breakfast', 'lunch', 'dinner', 'snacks'];
+const MEAL_NAMES = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snacks: '加餐' };
+
+// 只有日期或热量目标不算饮食记录；至少需要一餐的描述或营养数据。
+function hasDietIntakeData(plans) {
+  return plans.some(plan => MEAL_KEYS.some(mealName => {
+    const meal = plan[mealName];
+    return Boolean(meal?.description?.trim())
+      || ['calories', 'protein', 'fat', 'carbs'].some(field => Number(meal?.[field]) > 0);
+  }));
+}
+
+function formatDietRecords(plans) {
+  return plans.map(plan => {
+    const meals = MEAL_KEYS.map(mealName => {
+      const meal = plan[mealName];
+      if (!meal) return null;
+      const description = meal.description?.trim() || '未填写描述';
+      const calories = Number(meal.calories) || 0;
+      return `${MEAL_NAMES[mealName]}：${description}，约 ${calories} kcal`;
+    }).filter(Boolean).join('；');
+    const date = new Date(plan.planDate).toISOString().slice(0, 10);
+    return `${date}：${meals || '未填写餐食'}`;
+  }).join('\n');
+}
+
 // 获取智能饮食建议
 exports.getDietAdvice = async (req, res) => {
   try {
-    const { userId, health_conditions, dietary_preferences, calorie_goal } = req.body;
+    const userId = req.user.userId;
+    const { health_conditions, dietary_preferences, calorie_goal } = req.body;
+    const plans = await DietPlan.find({ userId }).sort({ planDate: -1 }).limit(7).lean();
 
-    if (!userId) {
-      return res.status(400).json({
-        success: false,
-        message: '需要提供用户ID'
+    if (!hasDietIntakeData(plans)) {
+      return res.status(200).json({
+        success: true,
+        code: 'NO_DIET_DATA',
+        message: '您还没有填入饮食数据，请先新增饮食计划并填写至少一餐后再获取 AI 建议。',
+        data: null
       });
     }
 
-    // 构建提示词
+    // 使用当前用户数据库中的真实记录，不再依赖前端传入的用户 ID。
     const prompt = `作为专业的营养师，需要为用户提供个性化的饮食建议。
 健康状况：${health_conditions || '未提供'}
 饮食偏好：${dietary_preferences || '未提供'}
-热量目标：${calorie_goal || '2000 kcal/天'}
+热量目标：${calorie_goal || plans[0].caloriesTarget || 2000} kcal/天
+最近饮食记录：
+${formatDietRecords(plans)}
 
-请提供：
+请基于以上真实记录提供：
 1. 一天的饮食建议（早餐、午餐、晚餐、加餐）
 2. 每餐的营养建议
 3. 饮食禁忌和特殊注意事项
 4. 健康建议`;
 
     const response = await axios.post(
-      `${deepseekConfig.apiUrl}/chat/completions`,
+      deepseekConfig.chatCompletionsUrl,
       {
         model: deepseekConfig.model,
         messages: [
@@ -315,7 +347,8 @@ exports.getDietAdvice = async (req, res) => {
         headers: {
           'Authorization': `Bearer ${deepseekConfig.apiKey}`,
           'Content-Type': 'application/json'
-        }
+        },
+        timeout: deepseekConfig.timeout
       }
     );
 
@@ -333,8 +366,10 @@ exports.getDietAdvice = async (req, res) => {
     console.error('获取智能饮食建议错误:', error);
     res.status(500).json({
       success: false,
-      message: '获取智能饮食建议失败',
+      message: '获取智能饮食建议失败，请稍后重试',
       error: error.message
     });
   }
 };
+
+exports.hasDietIntakeData = hasDietIntakeData;

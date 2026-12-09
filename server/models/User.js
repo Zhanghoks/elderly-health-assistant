@@ -48,6 +48,22 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  role: {
+    type: String,
+    enum: ['user', 'editor', 'reviewer', 'admin'],
+    default: 'user',
+    index: true
+  },
+  // 医学审核资质只保存人工核验登记和证件引用哈希，不保存完整证件号。
+  medicalReview: {
+    status: { type: String, enum: ['unverified', 'verified', 'rejected'], default: 'unverified' },
+    organization: { type: String, default: '' },
+    professionalTitle: { type: String, default: '' },
+    credentialHash: { type: String, default: '', select: false },
+    verifiedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: undefined },
+    verifiedAt: Date,
+    note: { type: String, default: '' }
+  },
   createdAt: {
     type: Date,
     default: Date.now
@@ -84,6 +100,7 @@ UserSchema.methods.comparePassword = async function(plainPassword) {
 UserSchema.methods.toJSON = function() {
   const user = this.toObject();
   delete user.password;
+  if (user.medicalReview) delete user.medicalReview.credentialHash;
   return user;
 };
 

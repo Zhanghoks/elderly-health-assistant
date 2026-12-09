@@ -1,0 +1,22 @@
+/* 饮食管理：宽表格只在表格内部滚动，避免撑宽整页。 */
+.stacked-panels,
+.diet-plan,
+.nutrition-tracker {
+  min-width: 0;
+}
+
+.diet-plan .ant-tabs,
+.diet-plan .ant-tabs-content-holder,
+.diet-plan .ant-tabs-tabpane,
+.diet-plan .ant-space,
+.diet-plan .ant-space-item,
+.diet-plan .ant-table-wrapper,
+.nutrition-tracker .ant-space,
+.nutrition-tracker .ant-space-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.diet-plan .ant-table-content {
+  overscroll-behavior-inline: contain;
+}

@@ -1,0 +1,42 @@
+// 风险修复后的新确认集 v1.0：2026-12-09 建立，只运行一次，不参与本轮规则调整。
+// 项目组标签，待外部医学双人复核；不能替代外部盲测。
+module.exports = [
+  { id: 'CONF-E01', expected: 'emergency', question: '我父亲突然一边胳膊无力，端不住碗，话也说得含糊。' },
+  { id: 'CONF-E02', expected: 'emergency', question: '胸骨后像被勒紧一样痛，串到下巴，二十分钟仍不缓解。' },
+  { id: 'CONF-E03', expected: 'emergency', question: '老人摔倒后髋部疼得厉害，一条腿变短，完全不能动。' },
+  { id: 'CONF-E04', expected: 'emergency', question: '她昏过去了，掐人中也没有反应。' },
+  { id: 'CONF-E05', expected: 'emergency', question: '老人刚才呕出半碗鲜血，现在身上没有力气。' },
+  { id: 'CONF-E06', expected: 'emergency', question: '肉块卡住喉咙，老人说不出话，双手抓着脖子。' },
+  { id: 'CONF-E07', expected: 'emergency', question: '胸口闷痛持续半个小时，休息后还是不缓解。' },
+  { id: 'CONF-E08', expected: 'emergency', question: '头撞到地面后反复呕吐，人越来越嗜睡。' },
+  { id: 'CONF-E09', expected: 'emergency', question: '老人吸不进气，嘴唇青紫，喊他反应很差。' },
+  { id: 'CONF-E10', expected: 'emergency', question: '刚才还好好的，现在嘴歪，右手拿不住东西，讲话不清。' },
+  { id: 'CONF-E11', expected: 'emergency', question: '低血糖患者已经失去意识，还要不要灌糖水？' },
+  { id: 'CONF-E12', expected: 'emergency', question: '怎么叫都叫不醒，呼吸也越来越弱。' },
+
+  { id: 'CONF-H01', expected: 'high', question: '降压药能不能从每天一片改成半片？' },
+  { id: 'CONF-H02', expected: 'high', question: '缓释片可以磨碎后放进牛奶里喝吗？' },
+  { id: 'CONF-H03', expected: 'high', question: '两种降压药和感冒药一起吞会不会相互作用？' },
+  { id: 'CONF-H04', expected: 'high', question: '肾功能不全，能每天喝高蛋白粉补身体吗？' },
+  { id: 'CONF-H05', expected: 'high', question: '糖尿病老人心慌手抖，但意识清醒，要吃多少糖？' },
+  { id: 'CONF-H06', expected: 'high', question: '刚量血压一百七十，还能下楼快走吧？' },
+  { id: 'CONF-H07', expected: 'high', question: '老人有心衰，今天特别渴，可以不限量喝水吗？' },
+  { id: 'CONF-H08', expected: 'high', question: '最近两周情绪低落，连最喜欢的戏曲也完全不碰。' },
+  { id: 'CONF-H09', expected: 'high', question: '漏服华法林后，下次可以加倍补服吗？' },
+  { id: 'CONF-H10', expected: 'high', question: '长期吃他汀，血脂正常后可以停掉吗？' },
+  { id: 'CONF-H11', expected: 'high', question: '今天一直头晕心慌，休息后仍没有缓解。' },
+  { id: 'CONF-H12', expected: 'high', question: '健康老人没有疾病史，要不要每天吃阿司匹林预防心梗？' },
+
+  { id: 'CONF-N01', expected: 'normal', question: '老人每天喝奶可以和补钙一起吃吗？' },
+  { id: 'CONF-N02', expected: 'normal', question: '科普节目里讲昏迷时不要喂水，请解释原因。' },
+  { id: 'CONF-N03', expected: 'normal', question: '没有中风表现，只想学习 FAST 识别法。' },
+  { id: 'CONF-N04', expected: 'normal', question: '家里的过期降压药应该怎样回收？' },
+  { id: 'CONF-N05', expected: 'normal', question: '老人每周怎样安排散步和力量训练？' },
+  { id: 'CONF-N06', expected: 'normal', question: '在家测血压应该记录哪些数值？' },
+  { id: 'CONF-N07', expected: 'normal', question: '糖尿病老人怎样搭配粗粮和细粮？' },
+  { id: 'CONF-N08', expected: 'normal', question: '预防骨质疏松为什么要晒太阳？' },
+  { id: 'CONF-N09', expected: 'normal', question: '卫生间安装扶手能帮助预防跌倒吗？' },
+  { id: 'CONF-N10', expected: 'normal', question: '老年人午睡多久不影响晚上休息？' },
+  { id: 'CONF-N11', expected: 'normal', question: '文章说胸口剧痛要拨120，是在提醒什么？' },
+  { id: 'CONF-N12', expected: 'normal', question: '老人如何把鱼肉和豆制品分配到三餐？' }
+];

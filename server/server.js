@@ -1,9 +1,12 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const mongoose = require('mongoose');
 const path = require('path');
 require('dotenv').config();
 const { mongoConfig } = require('./config/db');
+const ragService = require('./services/ragService');
+const { assessRiskWithSemantics } = require('./services/semanticRiskService');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -12,14 +15,38 @@ const PORT = process.env.PORT || 5000;
 mongoose.connect(mongoConfig.uri, mongoConfig.options)
   .then(() => {
     console.log('✅ MongoDB 数据库连接成功');
+    // 后台预热，不阻塞服务监听；若用户提前提问，会复用同一批加载 Promise。
+    Promise.allSettled([
+      ragService.retrieveFromDB('老年人日常健康知识', 'rag'),
+      assessRiskWithSemantics('老年人日常健康知识')
+    ]).then((results) => {
+      const failed = results.find((result) => result.status === 'rejected');
+      if (failed) {
+        console.warn('问答服务预热未完成，首次提问时将按需重试:', failed.reason?.message || '未知原因');
+      } else {
+        console.log('✅ 问答语义模型与检索索引已预热');
+      }
+    });
   })
   .catch((err) => {
     console.error('❌ MongoDB 连接失败:', err.message);
-    // 继续启动，但会出现错误
+    // 继续启动，数据库不可用时由接口返回错误
   });
 
-// Middleware
-app.use(cors());
+// 安全响应头（关闭 CSP：CRA 构建的前端依赖内联脚本，按需再开启）
+app.use(helmet({ contentSecurityPolicy: false }));
+
+// 跨域配置：
+// - 配置 CORS_ORIGIN（逗号分隔）→ 使用白名单
+// - 生产环境默认同源部署（Express 托管前端静态文件），不放开跨域
+// - 开发环境默认放行本地前端 dev server
+const corsOptions = process.env.CORS_ORIGIN
+  ? { origin: process.env.CORS_ORIGIN.split(',').map((o) => o.trim()) }
+  : process.env.NODE_ENV === 'production'
+    ? { origin: false }
+    : { origin: ['http://localhost:3000', 'http://127.0.0.1:3000'] };
+app.use(cors(corsOptions));
+
 app.use(express.json());
 
 // API Routes
@@ -28,12 +55,25 @@ const medicationRoutes = require('./routes/medicationRoutes');
 const dietRoutes = require('./routes/dietRoutes');
 const exerciseRoutes = require('./routes/exerciseRoutes');
 const aiRoutes = require('./routes/aiRoutes');
+const knowledgeRoutes = require('./routes/knowledgeRoutes');
+const speechRoutes = require('./routes/speechRoutes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/medication', medicationRoutes);
 app.use('/api/diet', dietRoutes);
 app.use('/api/exercise', exerciseRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/knowledge', knowledgeRoutes);
+app.use('/api/speech', speechRoutes);
+
+// API 404 - 未匹配的 /api 请求返回 JSON 404，避免被 SPA 回退当作页面处理
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    message: '接口不存在',
+    error_code: 'API_NOT_FOUND'
+  });
+});
 
 // 静态文件服务 - 生产环境前端文件
 app.use(express.static(path.join(__dirname, 'public')));
@@ -43,10 +83,10 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Error handling middleware
+// Error handling middleware（必须最后注册）
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ message: '服务器内部错误' });
+  res.status(500).json({ success: false, message: '服务器内部错误' });
 });
 
 app.listen(PORT, () => {

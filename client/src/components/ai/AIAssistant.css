@@ -80,14 +80,78 @@
 }
 
 .message-text {
-  line-height: 1.6;
+  font-size: 17px;
+  line-height: 1.85;
+  letter-spacing: 0.02em;
   word-wrap: break-word;
   white-space: pre-wrap;
 }
 
+.message-text--pending {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #475467;
+}
+
+.answer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.answer-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.4;
+  background: #f2f4f7;
+  color: #475467;
+}
+
+.answer-tag.emergency {
+  background: #fff1f0;
+  color: #cf1322;
+}
+
+.answer-tag.consult,
+.answer-tag.repaired {
+  background: #fff7e6;
+  color: #ad4e00;
+}
+
+.answer-tag.verified {
+  background: #f0f9eb;
+  color: #237804;
+}
+
+.answer-tag.readability {
+  background: #e6f4ff;
+  color: #0958d9;
+}
+
+.legacy-sources {
+  margin-top: 8px;
+  color: #666;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.message-footer {
+  min-height: 30px;
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .message-time {
-  font-size: 11px;
-  margin-top: 4px;
+  font-size: 12px;
   text-align: right;
 }
 
@@ -99,11 +163,64 @@
   color: #999;
 }
 
-/* 输入区域 */
-.input-container {
-  padding: 20px;
-  background: white;
+.speak-answer-button.ant-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  color: #0958d9;
+  font-size: 14px;
+}
+
+.speak-answer-button.ant-btn:hover,
+.speak-answer-button.ant-btn:focus-visible {
+  color: #003eb3;
+  background: #e6f4ff;
+}
+
+.assistant-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.assistant-header-actions .ant-btn {
+  min-height: 40px;
+}
+
+.speech-provider-label {
+  color: #137a4c;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.auto-speak-control {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  color: #344054;
+  background: #fff;
+  white-space: nowrap;
+}
+
+.voice-welcome {
+  color: #0958d9;
+}
+
+/* 适老化语音输入区域 */
+.voice-input-region {
+  flex-shrink: 0;
+  background: #fff;
   border-top: 1px solid #f0f0f0;
+}
+
+.input-container {
+  padding: 16px 20px 10px;
+  background: white;
   display: flex;
   gap: 12px;
   align-items: flex-end;
@@ -111,13 +228,65 @@
 
 .input-container textarea {
   flex: 1;
+  min-width: 0;
   resize: none;
   border-radius: 8px;
+  font-size: 18px;
+  line-height: 1.7;
+  padding: 10px 12px;
 }
 
 .input-container button {
+  flex-shrink: 0;
+  min-width: 108px;
   border-radius: 8px;
-  height: 48px;
+  height: 52px;
+  font-size: 16px;
+}
+
+.voice-record-button.is-listening.ant-btn {
+  color: #cf1322;
+  border-color: #ffa39e;
+  background: #fff1f0;
+}
+
+.voice-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px 0;
+  color: #cf1322;
+  background: #fff;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.listening-dot {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #cf1322;
+  box-shadow: 0 0 0 5px rgba(207, 19, 34, 0.12);
+  animation: listeningPulse 1.4s ease-in-out infinite;
+}
+
+.voice-help {
+  padding: 0 20px 12px;
+  color: #667085;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@keyframes listeningPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listening-dot {
+    animation: none;
+  }
 }
 
 /* 空状态 */
@@ -149,6 +318,14 @@
   background: #999;
 }
 
+.ai-assistant-card .ant-card-head {
+  flex-wrap: wrap;
+}
+
+.ai-assistant-card .ant-card-head-extra {
+  padding-block: 8px;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
   .ai-assistant-container {
@@ -157,6 +334,29 @@
 
   .ai-assistant-card {
     height: calc(100vh - 140px);
+  }
+
+  .ai-assistant-card .ant-card-head {
+    padding: 0 12px;
+  }
+
+  .ai-assistant-card .ant-card-head-extra {
+    max-width: 100%;
+    margin-left: auto;
+  }
+
+  .assistant-header-actions {
+    gap: 6px;
+  }
+
+  .assistant-header-actions .ant-btn {
+    min-height: 38px;
+    padding-inline: 10px;
+  }
+
+  .auto-speak-control {
+    min-height: 38px;
+    padding-inline: 8px;
   }
 
   .message-content {
@@ -168,7 +368,27 @@
   }
 
   .input-container {
-    padding: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 12px 8px;
+  }
+
+  .input-container textarea {
+    flex: 1 0 100%;
+  }
+
+  .input-container .voice-record-button,
+  .input-container .voice-send-button {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .voice-status {
+    padding: 10px 12px 0;
+  }
+
+  .voice-help {
+    padding: 0 12px 10px;
   }
 }
 

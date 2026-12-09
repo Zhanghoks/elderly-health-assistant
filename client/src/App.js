@@ -1,262 +1,115 @@
-import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { ConfigProvider } from 'antd';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { ConfigProvider, Spin } from 'antd';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { SmileOutlined } from '@ant-design/icons';
 import zhCN from 'antd/locale/zh_CN';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
 import './App.css';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-
-dayjs.locale('zh-cn');
-
-// 导入页面组件
+import GuestAccessGate from './components/auth/GuestAccessGate';
 import Header from './components/common/Header';
 import Sidebar from './components/common/Sidebar';
 import Footer from './components/common/Footer';
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
-import UserProfile from './components/auth/UserProfile';
-import ExercisePlan from './components/exercise/ExercisePlan';
-import ExerciseTracker from './components/exercise/ExerciseTracker';
-import MedicationReminder from './components/medication/MedicationReminder';
-import DrugInfo from './components/medication/DrugInfo';
-import DietPlan from './components/diet/DietPlan';
-import NutritionTracker from './components/diet/NutritionTracker';
-import AIAssistant from './components/ai/AIAssistant';
+import HomeDashboard from './components/home/HomeDashboard';
 
-// 主页面组件
-const MainPage = ({ currentPage, setCurrentPage }) => {
+const UserProfile = lazy(() => import('./components/auth/UserProfile'));
+const ExercisePlan = lazy(() => import('./components/exercise/ExercisePlan'));
+const ExerciseTracker = lazy(() => import('./components/exercise/ExerciseTracker'));
+const MedicationReminder = lazy(() => import('./components/medication/MedicationReminder'));
+const DrugInfo = lazy(() => import('./components/medication/DrugInfo'));
+const DietPlan = lazy(() => import('./components/diet/DietPlan'));
+const NutritionTracker = lazy(() => import('./components/diet/NutritionTracker'));
+const AIAssistant = lazy(() => import('./components/ai/AIAssistant'));
+const HealthEducation = lazy(() => import('./components/education/HealthEducation'));
+const KnowledgeGovernance = lazy(() => import('./components/knowledge/KnowledgeGovernance'));
+dayjs.locale('zh-cn');
+
+const pageTitles = {
+  home: '首页', 'ai-assistant': 'AI 健康问答', 'medication-reminder': '用药提醒',
+  'drug-info': '药物信息', diet: '饮食管理', exercise: '运动指导', education: '健康宣教',
+  'knowledge-governance': '知识审核治理'
+};
+const guestRestrictedPages = new Set(['ai-assistant', 'medication-reminder', 'diet', 'exercise', 'knowledge-governance']);
+
+const MainPage = ({ currentPage, setCurrentPage, largeText, onToggleLargeText }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { user, isGuest } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const reduceMotion = useReducedMotion();
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+
+  useEffect(() => {
+    if (location.state?.guestEntry) {
+      setCurrentPage('home');
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate, setCurrentPage]);
+
+  useEffect(() => {
+    document.title = `${pageTitles[currentPage] || '健康服务'} · 康伴`;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [currentPage]);
+
+  const navigatePage = (page) => {
+    setCurrentPage(page);
+    setMenuOpen(false);
+  };
+
   const renderContent = () => {
-    switch(currentPage) {
-      case 'home':
-        return (
-          <div style={{ padding: '20px' }}>
-            <div style={{ marginBottom: '30px', textAlign: 'center' }}>
-              <h2 style={{ fontSize: '28px', color: '#1890ff', marginBottom: '10px' }}>欢迎使用老年人健康智能助手</h2>
-              <p style={{ fontSize: '16px', color: '#666' }}>您的健康管理好帮手，陪伴您每一天</p>
-            </div>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginTop: '40px' }}>
-              <div style={{ 
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 
-                padding: '30px', 
-                borderRadius: '12px', 
-                color: 'white',
-                cursor: 'pointer',
-                transition: 'transform 0.3s',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-              }}
-              onClick={() => setCurrentPage('ai-assistant')}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-              >
-                <h3 style={{ fontSize: '22px', marginBottom: '10px' }}>🤖 AI智能助手</h3>
-                <p style={{ opacity: 0.9 }}>24小时在线，为您解答健康疑问</p>
-              </div>
-
-              <div style={{ 
-                background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', 
-                padding: '30px', 
-                borderRadius: '12px', 
-                color: 'white',
-                cursor: 'pointer',
-                transition: 'transform 0.3s',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-              }}
-              onClick={() => setCurrentPage('medication-reminder')}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-              >
-                <h3 style={{ fontSize: '22px', marginBottom: '10px' }}>💊 用药管理</h3>
-                <p style={{ opacity: 0.9 }}>准时提醒，安全用药</p>
-              </div>
-
-              <div style={{ 
-                background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', 
-                padding: '30px', 
-                borderRadius: '12px', 
-                color: 'white',
-                cursor: 'pointer',
-                transition: 'transform 0.3s',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-              }}
-              onClick={() => setCurrentPage('diet')}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-              >
-                <h3 style={{ fontSize: '22px', marginBottom: '10px' }}>🥗 饮食管理</h3>
-                <p style={{ opacity: 0.9 }}>科学营养，健康饮食</p>
-              </div>
-
-              <div style={{ 
-                background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', 
-                padding: '30px', 
-                borderRadius: '12px', 
-                color: 'white',
-                cursor: 'pointer',
-                transition: 'transform 0.3s',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-              }}
-              onClick={() => setCurrentPage('exercise')}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-              >
-                <h3 style={{ fontSize: '22px', marginBottom: '10px' }}>🏃 运动指导</h3>
-                <p style={{ opacity: 0.9 }}>科学运动，活力常在</p>
-              </div>
-            </div>
-
-            <div style={{ 
-              marginTop: '50px', 
-              padding: '30px', 
-              background: '#f0f5ff', 
-              borderRadius: '12px',
-              border: '1px solid #d6e4ff'
-            }}>
-              <h3 style={{ color: '#1890ff', marginBottom: '15px', fontSize: '20px' }}>💡 温馨提示</h3>
-              <ul style={{ color: '#666', lineHeight: '2', paddingLeft: '20px' }}>
-                <li>每天记得按时服药，保持良好的用药习惯</li>
-                <li>合理膳食，营养均衡，多吃蔬菜水果</li>
-                <li>适量运动，增强体质，保持身心愉悦</li>
-                <li>有任何健康疑问，随时咨询AI助手</li>
-              </ul>
-            </div>
-          </div>
-        );
-      case 'ai-assistant':
-        return <AIAssistant />;
-      case 'medication-reminder':
-        return <MedicationReminder />;
-      case 'drug-info':
-        return <DrugInfo />;
-      case 'diet':
-        return (
-          <>
-            <div style={{ marginBottom: '30px' }}>
-              <DietPlan />
-            </div>
-            <div>
-              <NutritionTracker />
-            </div>
-          </>
-        );
-      case 'exercise':
-        return (
-          <>
-            <div style={{ marginBottom: '30px' }}>
-              <ExercisePlan />
-            </div>
-            <div>
-              <ExerciseTracker />
-            </div>
-          </>
-        );
-      default:
-        return (
-          <div style={{ padding: '20px' }}>
-            <div style={{ marginBottom: '30px', textAlign: 'center' }}>
-              <h2 style={{ fontSize: '28px', color: '#1890ff', marginBottom: '10px' }}>欢迎使用老年人健康智能助手</h2>
-              <p style={{ fontSize: '16px', color: '#666' }}>您的健康管理好帮手，陪伴您每一天</p>
-            </div>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginTop: '40px' }}>
-              <div style={{ 
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', 
-                padding: '30px', 
-                borderRadius: '12px', 
-                color: 'white',
-                cursor: 'pointer',
-                transition: 'transform 0.3s',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-              }}
-              onClick={() => setCurrentPage('ai-assistant')}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-              >
-                <h3 style={{ fontSize: '22px', marginBottom: '10px' }}>🤖 AI智能助手</h3>
-                <p style={{ opacity: 0.9 }}>24小时在线，为您解答健康疑问</p>
-              </div>
-
-              <div style={{ 
-                background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', 
-                padding: '30px', 
-                borderRadius: '12px', 
-                color: 'white',
-                cursor: 'pointer',
-                transition: 'transform 0.3s',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-              }}
-              onClick={() => setCurrentPage('medication-reminder')}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-              >
-                <h3 style={{ fontSize: '22px', marginBottom: '10px' }}>💊 用药管理</h3>
-                <p style={{ opacity: 0.9 }}>准时提醒，安全用药</p>
-              </div>
-
-              <div style={{ 
-                background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', 
-                padding: '30px', 
-                borderRadius: '12px', 
-                color: 'white',
-                cursor: 'pointer',
-                transition: 'transform 0.3s',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-              }}
-              onClick={() => setCurrentPage('diet')}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-              >
-                <h3 style={{ fontSize: '22px', marginBottom: '10px' }}>🥗 饮食管理</h3>
-                <p style={{ opacity: 0.9 }}>科学营养，健康饮食</p>
-              </div>
-
-              <div style={{ 
-                background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', 
-                padding: '30px', 
-                borderRadius: '12px', 
-                color: 'white',
-                cursor: 'pointer',
-                transition: 'transform 0.3s',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
-              }}
-              onClick={() => setCurrentPage('exercise')}
-              onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
-              onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-              >
-                <h3 style={{ fontSize: '22px', marginBottom: '10px' }}>🏃 运动指导</h3>
-                <p style={{ opacity: 0.9 }}>科学运动，活力常在</p>
-              </div>
-            </div>
-
-            <div style={{ 
-              marginTop: '50px', 
-              padding: '30px', 
-              background: '#f0f5ff', 
-              borderRadius: '12px',
-              border: '1px solid #d6e4ff'
-            }}>
-              <h3 style={{ color: '#1890ff', marginBottom: '15px', fontSize: '20px' }}>💡 温馨提示</h3>
-              <ul style={{ color: '#666', lineHeight: '2', paddingLeft: '20px' }}>
-                <li>每天记得按时服药，保持良好的用药习惯</li>
-                <li>合理膳食，营养均衡，多吃蔬菜水果</li>
-                <li>适量运动，增强体质，保持身心愉悦</li>
-                <li>有任何健康疑问，随时咨询AI助手</li>
-              </ul>
-            </div>
-          </div>
-        );
+    if (isGuest && guestRestrictedPages.has(currentPage)) {
+      return <GuestAccessGate pageName={pageTitles[currentPage]} onHome={() => navigatePage('home')} />;
+    }
+    switch (currentPage) {
+      case 'home': return <HomeDashboard onNavigate={navigatePage} username={user?.firstName || user?.username} />;
+      case 'ai-assistant': return <AIAssistant />;
+      case 'medication-reminder': return <MedicationReminder />;
+      case 'drug-info': return <DrugInfo />;
+      case 'diet': return <div className="stacked-panels"><DietPlan /><NutritionTracker /></div>;
+      case 'exercise': return <div className="stacked-panels"><ExercisePlan /><ExerciseTracker /></div>;
+      case 'knowledge-governance': return ['editor', 'reviewer', 'admin'].includes(user?.role)
+        ? <KnowledgeGovernance />
+        : <HomeDashboard onNavigate={navigatePage} username={user?.firstName || user?.username} />;
+      case 'education': return (
+        <Suspense fallback={<div className="module-loading" role="status"><Spin size="large" /><p>正在准备健康宣教内容…</p></div>}>
+          <HealthEducation onNavigate={navigatePage} />
+        </Suspense>
+      );
+      default: return <HomeDashboard onNavigate={navigatePage} username={user?.firstName || user?.username} />;
     }
   };
 
   return (
-    <div className="App">
-      <Header />
+    <div className={`App ${largeText ? 'App--large' : ''}`}>
+      <Header onHome={() => navigatePage('home')} onMenuToggle={() => setMenuOpen((value) => !value)} menuOpen={menuOpen} largeText={largeText} onToggleLargeText={onToggleLargeText} />
       <div className="main-container">
-        <Sidebar onPageChange={setCurrentPage} />
-        <main className="content">
-          {renderContent()}
+        <Sidebar currentPage={currentPage} onPageChange={navigatePage} open={menuOpen} onClose={closeMenu} />
+        <main className="content" id="main-content">
+          {isGuest && (
+            <div className="guest-banner" role="status">
+              <span><SmileOutlined /><span><strong>游客体验中</strong><small>可使用健康宣教、药物查询和呼吸练习，不保存个人健康记录。</small></span></span>
+              <button type="button" onClick={() => navigate('/login')}>登录保存记录</button>
+            </div>
+          )}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={currentPage}
+              className="page-transition"
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
+            >
+              <Suspense fallback={<div className="module-loading" role="status"><Spin size="large" /><p>正在准备页面内容…</p></div>}>
+                {renderContent()}
+              </Suspense>
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
       <Footer />
@@ -265,44 +118,32 @@ const MainPage = ({ currentPage, setCurrentPage }) => {
 };
 
 function App() {
-  const [currentPage, setCurrentPage] = React.useState('home');
+  const [currentPage, setCurrentPage] = useState('home');
+  const [largeText, setLargeText] = useState(() => window.localStorage.getItem('kangban_large_text') === 'true');
+  useEffect(() => {
+    window.localStorage.setItem('kangban_large_text', String(largeText));
+  }, [largeText]);
 
   return (
-    <ConfigProvider locale={zhCN}>
+    <ConfigProvider
+      locale={zhCN}
+      theme={{
+        token: {
+          colorPrimary: '#116b5b', colorInfo: '#116b5b', colorText: '#20312d',
+          colorBgLayout: '#f4f7f4', borderRadius: 12, fontSize: largeText ? 18 : 16,
+          fontFamily: '"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif'
+        },
+        components: { Button: { controlHeightLG: largeText ? 54 : 48 }, Input: { controlHeightLG: largeText ? 54 : 48 } }
+      }}
+    >
       <AuthProvider>
         <Router>
           <Routes>
-            {/* 公开路由 */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-
-            {/* 受保护路由 */}
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <MainPage currentPage={currentPage} setCurrentPage={setCurrentPage} />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <UserProfile />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* 其他路由重定向到首页 */}
-            <Route
-              path="*"
-              element={
-                <ProtectedRoute>
-                  <MainPage currentPage={currentPage} setCurrentPage={setCurrentPage} />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/" element={<ProtectedRoute allowGuest><MainPage currentPage={currentPage} setCurrentPage={setCurrentPage} largeText={largeText} onToggleLargeText={() => setLargeText((value) => !value)} /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
+            <Route path="*" element={<ProtectedRoute allowGuest><MainPage currentPage={currentPage} setCurrentPage={setCurrentPage} largeText={largeText} onToggleLargeText={() => setLargeText((value) => !value)} /></ProtectedRoute>} />
           </Routes>
         </Router>
       </AuthProvider>

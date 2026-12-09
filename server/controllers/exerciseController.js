@@ -1,19 +1,10 @@
 const ExercisePlan = require('../models/ExercisePlan');
-const { callDeepSeekAPI } = require('../config/deepseek');
 
 // 创建运动计划
 exports.createPlan = async (req, res) => {
   try {
     const { planDate, activityType, duration, distance, intensity, notes } = req.body;
     const userId = req.user.userId;
-    
-    console.log('正在创建运动计划:', { 
-      userId, 
-      userIdType: typeof userId,
-      planDate, 
-      activityType, 
-      duration 
-    });
 
     // 验证必需字段
     if (!planDate || !activityType || !duration) {
@@ -23,7 +14,7 @@ exports.createPlan = async (req, res) => {
         error_code: 'MISSING_REQUIRED_FIELDS'
       });
     }
-    
+
     // 确保日期格式正确
     const dateObj = new Date(planDate);
     if (isNaN(dateObj.getTime())) {
@@ -38,7 +29,7 @@ exports.createPlan = async (req, res) => {
     const intensityMap = { '低': 4, '中': 6, '高': 8 };
     const dur = parseInt(duration);
     const caloriesBurned = Math.round(dur * (intensityMap[intensity] || 6));
-    
+
     const plan = new ExercisePlan({
       userId,
       planDate: dateObj,
@@ -49,10 +40,9 @@ exports.createPlan = async (req, res) => {
       caloriesBurned,
       notes: notes || ''
     });
-    
+
     const savedPlan = await plan.save();
-    console.log('运动计划创建成功:', savedPlan._id);
-    
+
     res.status(201).json({
       success: true,
       message: '运动计划创建成功',
@@ -62,7 +52,7 @@ exports.createPlan = async (req, res) => {
     console.error('创建运动计划错误详情:', error);
     res.status(500).json({
       success: false,
-      message: '创建运动计划失败: ' + error.message,
+      message: '创建运动计划失败',
       error_code: 'INTERNAL_SERVER_ERROR'
     });
   }
@@ -73,8 +63,7 @@ exports.getPlans = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const userId = req.user.userId;
-    const dbStatus = ExercisePlan.db.readyState;
-    
+
     let query = { userId: userId };
     if (startDate && endDate) {
       const end = new Date(endDate);
@@ -85,29 +74,8 @@ exports.getPlans = async (req, res) => {
       };
     }
 
-    console.log('正在获取运动计划:', { 
-      userId, 
-      userIdType: typeof userId,
-      dbState: dbStatus === 1 ? '已连接' : '未连接(' + dbStatus + ')',
-      query 
-    });
-    
-    // 执行查询，增加超时保护
     const plans = await ExercisePlan.find(query).sort({ planDate: -1 }).maxTimeMS(5000);
-    
-    // 同时查询数据库中所有该 collection 的记录以排查
-    const allPlans = await ExercisePlan.find({}).limit(5);
-    console.log(`数据库中共有 ${allPlans.length} 条运动计划（样本）`);
-    if (allPlans.length > 0) {
-      console.log('样本记录的 userId 类型和值:', {
-        sampleUserId: allPlans[0].userId,
-        sampleUserIdType: typeof allPlans[0].userId,
-        isObjectId: allPlans[0].userId.constructor.name
-      });
-    }
-    
-    console.log(`用户 ${userId} 的查询结果: ${plans.length} 条计划`);
-    
+
     res.status(200).json({
       success: true,
       message: '获取运动计划成功',
@@ -117,7 +85,7 @@ exports.getPlans = async (req, res) => {
     console.error('获取运动计划错误详情:', error);
     res.status(500).json({
       success: false,
-      message: '获取运动计划失败: ' + error.message,
+      message: '获取运动计划失败',
       error_code: 'GET_PLANS_ERROR'
     });
   }
@@ -129,7 +97,7 @@ exports.updatePlan = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.userId;
     const { activityType, duration, distance, intensity, completed, notes } = req.body;
-    
+
     if (!id) {
       return res.status(400).json({
         success: false,
@@ -137,7 +105,7 @@ exports.updatePlan = async (req, res) => {
         error_code: 'MISSING_PLAN_ID'
       });
     }
-    
+
     // 首先检查该计划是否属于当前用户
     const plan = await ExercisePlan.findById(id);
     if (!plan) {
@@ -156,7 +124,7 @@ exports.updatePlan = async (req, res) => {
         error_code: 'PERMISSION_DENIED'
       });
     }
-    
+
     // 重新计算热量
     const intensityMap = { '低': 4, '中': 6, '高': 8 };
     const updatedData = {
@@ -167,19 +135,19 @@ exports.updatePlan = async (req, res) => {
       completed: completed !== undefined ? completed : undefined,
       notes
     };
-    
+
     // 去除 undefined 值
     Object.keys(updatedData).forEach(key => updatedData[key] === undefined && delete updatedData[key]);
-    
+
     // 如果更新了 duration 或 intensity，重新计算热量
     if (updatedData.duration || updatedData.intensity) {
       const d = updatedData.duration || plan.duration;
       const i = updatedData.intensity || plan.intensity;
       updatedData.caloriesBurned = Math.round(d * (intensityMap[i] || 6));
     }
-    
+
     const updatedPlan = await ExercisePlan.findByIdAndUpdate(id, updatedData, { new: true });
-    
+
     res.status(200).json({
       success: true,
       message: '运动计划更新成功',
@@ -189,7 +157,7 @@ exports.updatePlan = async (req, res) => {
     console.error('更新运动计划错误:', error);
     res.status(500).json({
       success: false,
-      message: '更新运动计划失败: ' + error.message,
+      message: '更新运动计划失败',
       error_code: 'UPDATE_PLAN_ERROR'
     });
   }
@@ -200,7 +168,7 @@ exports.deletePlan = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.userId;
-    
+
     if (!id) {
       return res.status(400).json({
         success: false,
@@ -208,7 +176,7 @@ exports.deletePlan = async (req, res) => {
         error_code: 'MISSING_PLAN_ID'
       });
     }
-    
+
     const plan = await ExercisePlan.findById(id);
     if (!plan) {
       return res.status(404).json({
@@ -225,9 +193,9 @@ exports.deletePlan = async (req, res) => {
         error_code: 'PERMISSION_DENIED'
       });
     }
-    
+
     await ExercisePlan.findByIdAndDelete(id);
-    
+
     res.status(200).json({
       success: true,
       message: '运动计划删除成功'
@@ -236,7 +204,7 @@ exports.deletePlan = async (req, res) => {
     console.error('删除运动计划错误:', error);
     res.status(500).json({
       success: false,
-      message: '删除运动计划失败: ' + error.message,
+      message: '删除运动计划失败',
       error_code: 'DELETE_PLAN_ERROR'
     });
   }
@@ -247,7 +215,7 @@ exports.getExerciseStats = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const userId = req.user.userId; // 从认证中间件获取 userId
-    
+
     let query = { userId: userId };
     if (startDate && endDate) {
       const end = new Date(endDate);
@@ -257,25 +225,16 @@ exports.getExerciseStats = async (req, res) => {
         $lte: end
       };
     }
-    
-    // 使用 Promise.race() 实现 5 秒超时防护
-    const plans = await Promise.race([
-      ExercisePlan.find(query),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('数据库查询超时')), 5000)
-      )
-    ]).catch(() => {
-      console.warn('数据库连接失败，返回空统计');
-      return [];
-    });
-    
+
+    const plans = await ExercisePlan.find(query).maxTimeMS(5000);
+
     // 计算统计数据
     const totalPlans = plans.length;
     const completedPlans = plans.filter(p => p.completed).length;
     const totalCalories = plans.reduce((sum, p) => sum + (p.caloriesBurned || 0), 0);
     const totalDuration = plans.reduce((sum, p) => sum + (p.duration || 0), 0);
     const totalDistance = plans.reduce((sum, p) => sum + (p.distance || 0), 0);
-    
+
     // 按活动类型统计
     const activityStats = {};
     plans.forEach(plan => {
@@ -286,7 +245,7 @@ exports.getExerciseStats = async (req, res) => {
       activityStats[plan.activityType].calories += plan.caloriesBurned || 0;
       activityStats[plan.activityType].duration += plan.duration || 0;
     });
-    
+
     const stats = {
       totalPlans,
       completedPlans,
@@ -298,7 +257,7 @@ exports.getExerciseStats = async (req, res) => {
       avgDuration: totalPlans > 0 ? Math.round(totalDuration / totalPlans) : 0,
       activityStats
     };
-    
+
     res.status(200).json({
       success: true,
       message: '获取运动统计成功',
@@ -306,21 +265,10 @@ exports.getExerciseStats = async (req, res) => {
     });
   } catch (error) {
     console.error('获取运动统计错误:', error);
-    res.status(200).json({
-      success: true,
-      message: '获取运动统计成功（数据库暂不可用）',
-      data: {
-        totalPlans: 0,
-        completedPlans: 0,
-        completionRate: 0,
-        totalCalories: 0,
-        totalDuration: 0,
-        totalDistance: 0,
-        avgCalories: 0,
-        avgDuration: 0,
-        activityStats: {}
-      }
+    res.status(500).json({
+      success: false,
+      message: '获取运动统计失败',
+      error_code: 'INTERNAL_SERVER_ERROR'
     });
   }
 };
-

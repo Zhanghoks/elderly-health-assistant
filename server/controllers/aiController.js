@@ -1,37 +1,57 @@
-// AI智能助手控制器
+// AI智能助手控制器（RAG 增强版）
 const axios = require('axios');
+const http = require('http');
+const https = require('https');
 const Conversation = require('../models/Conversation');
+const deepseekConfig = require('../config/deepseek');
+const ragService = require('../services/ragService');
+const { getSafetyNotice } = require('../services/riskService');
+const { assessRiskWithSemantics } = require('../services/semanticRiskService');
+const { finalizeAnswer } = require('../services/answerSafetyService');
+const { getCasualAnswer } = require('../services/casualConversationService');
+const { getCrisisResponse } = require('../services/crisisConversationService');
 
-// DeepSeek API 配置
-const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
-const DEEPSEEK_API_URL = process.env.DEEPSEEK_API_URL || 'https://api.deepseek.com/chat/completions';
-const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
+// 复用到 DeepSeek 的 TCP/TLS 连接，减少连续提问时的握手等待。
+const deepseekClient = axios.create({
+  httpAgent: new http.Agent({ keepAlive: true, maxSockets: 10 }),
+  httpsAgent: new https.Agent({ keepAlive: true, maxSockets: 10 })
+});
+
+// 支持的回答模式：
+//   llm           - 纯 LLM（不检索知识库）
+//   vector        - 纯 BGE 向量检索
+//   rag           - BM25 关键词初检
+//   rag_rerank    - BM25 + 精排（当前默认，保持稳定）
+//   hybrid        - BM25 + 向量 RRF 混合召回
+//   hybrid_rerank - 混合召回 + 精排
+const VALID_MODES = ['llm', 'vector', 'rag', 'rag_rerank', 'hybrid', 'hybrid_rerank'];
+const DEFAULT_MODE = 'rag_rerank';
 
 // 本地备用回复函数（当 DeepSeek API 不可用时）
 function generateLocalResponse(question) {
   const q = question.toLowerCase();
-  
+
   // 关键词匹配
   if (q.includes('高血压') || q.includes('血压')) {
     return '关于高血压的建议：\n\n1. 饮食方面：减少食盐摄入，多吃新鲜蔬菜水果\n2. 运动方面：每天适度散步30分钟\n3. 用药方面：请严格遵医嘱服药，定期监测血压\n\n⚠️ 建议您咨询专业医生获取个性化方案。';
   }
-  
+
   if (q.includes('糖尿病') || q.includes('血糖')) {
-    return '关于糖尿病的建议：\n\n1. 饮食控制：选择低升糖指数食物，控制碗水化合物摄入\n2. 适度运动：每周运动5次，每次30分钟\n3. 监测血糖：定期检测空腹和餐后血糖\n\n⚠️ 请在医生指导下管理糖尿病。';
+    return '关于糖尿病的建议：\n\n1. 饮食控制：选择低升糖指数食物，控制碳水化合物摄入\n2. 适度运动：每周运动5次，每次30分钟\n3. 监测血糖：定期检测空腹和餐后血糖\n\n⚠️ 请在医生指导下管理糖尿病。';
   }
-  
+
   if (q.includes('运动') || q.includes('锻炼')) {
     return '适合老年人的运动建议：\n\n1. 散步：每天散步30-45分钟，有助于心血管健康\n2. 太极拳：提高平衡能力，缓解关节疼痛\n3. 游泳：低冲击性运动，适合关节不好的老人\n\n⚠️ 运动前请咨询医生，根据自身情况调整。';
   }
-  
+
   if (q.includes('饮食') || q.includes('吃') || q.includes('营养')) {
-    return '老年人饮食建议：\n\n1. 均衡饮食：每天摄入多种蔬菜水果\n2. 优质蛋白：鱼、肉、蛋、豆类轮流吃\n3. 补充钟质：多吃乳制品，预防骨质疏松\n4. 多喝水：每天饮水1500-2000ml\n\n⚠️ 具体饮食计划请咨询营养师。';
+    return '老年人饮食建议：\n\n1. 均衡饮食：每天摄入多种蔬菜水果\n2. 优质蛋白：鱼、肉、蛋、豆类轮流吃\n3. 补充钙质：多吃乳制品，预防骨质疏松\n4. 多喝水：每天饮水1500-2000ml\n\n⚠️ 具体饮食计划请咨询营养师。';
   }
-  
+
   if (q.includes('用药') || q.includes('药物')) {
-    return '用药安全建议：\n\n1. 遵医嘱：严格按照医生开具的剂量和时间服药\n2. 不自行停药：即使症状好转也不可擅自停药\n3. 注意互相作用：告知医生所有在服药物\n4. 定期复识：及时反馈用药效果和不良反应\n\n⚠️ 如有不适请立即就医。';
+    return '用药安全建议：\n\n1. 遵医嘱：严格按照医生开具的剂量和时间服药\n2. 不自行停药：即使症状好转也不可擅自停药\n3. 注意相互作用：告知医生所有在服药物\n4. 定期复诊：及时反馈用药效果和不良反应\n\n⚠️ 如有不适请立即就医。';
   }
-  
+
   // 默认回复
   return `您好！我是您的健康助手。
 
@@ -61,38 +81,46 @@ const SYSTEM_PROMPT = `你是一位专业的老年人健康助手，具备以下
 - 保持友好、鼓励的态度
 
 回答要求：
-- 简洁明了，避免专业术语
-- 分点列出建议时使用序号
-- 涉及用药必须强调遵医嘱
-- 200字以内为佳`;
+- 先用一句话说结论，再给 2～4 个具体步骤，最后说明何时需要就医
+- 使用老年人容易理解的短句，避免专业术语；正文以 200 字以内为佳，单句尽量不超过 60 字
+- 涉及用药必须强调遵医嘱，不得指导用户自行停药、加量、减量或换药
+- 不得仅凭用户描述作出确定诊断；资料不足时明确说“目前无法确定”
+- 不得编造指南、研究或文献；不要自行生成参考文献区，系统会统一附加本次真实检索来源`;
+
+// 导出供评估脚本复用，保证实验与线上提示词一致
+exports.SYSTEM_PROMPT = SYSTEM_PROMPT;
+
+// 检索知识库（数据库不可用时静默降级为空数组，不影响主流程）
+async function safeRetrieve(question, mode, riskLevel) {
+  if (mode === 'llm') return [];
+  try {
+    return await ragService.retrieveFromDB(question, mode, { riskLevel });
+  } catch (error) {
+    console.warn('知识库检索失败，本次按纯 LLM 模式回答:', error.message);
+    return [];
+  }
+}
 
 // AI 问答接口
 exports.askQuestion = async (req, res) => {
+  const requestStartedAt = performance.now();
+  const timing = {};
   try {
     const { question, conversationId } = req.body;
     const userId = req.user.userId;
+    const mode = VALID_MODES.includes(req.body.mode) ? req.body.mode : DEFAULT_MODE;
 
     if (!question || !question.trim()) {
-      return res.status(400).json({ 
-        success: false,
-        message: '问题不能为空', 
-        error_code: 'MISSING_QUESTION' 
-      });
+      return res.status(400).json({ success: false, message: '问题不能为空', error_code: 'MISSING_QUESTION' });
     }
 
-    // 查找或创建对话
     let conversation;
     if (conversationId) {
       conversation = await Conversation.findOne({ _id: conversationId, userId });
       if (!conversation) {
-        return res.status(404).json({
-          success: false,
-          message: '对话不存在',
-          error_code: 'CONVERSATION_NOT_FOUND'
-        });
+        return res.status(404).json({ success: false, message: '对话不存在', error_code: 'CONVERSATION_NOT_FOUND' });
       }
     } else {
-      // 创建新对话
       conversation = new Conversation({
         userId,
         title: question.substring(0, 30) + (question.length > 30 ? '...' : ''),
@@ -100,127 +128,119 @@ exports.askQuestion = async (req, res) => {
       });
     }
 
-    // 添加用户消息
-    conversation.messages.push({
-      role: 'user',
-      content: question,
-      timestamp: new Date()
+    conversation.messages.push({ role: 'user', content: question, timestamp: new Date() });
+    const recentMessages = conversation.messages.slice(-10).map((msg) => ({ role: msg.role, content: msg.content }));
+
+    let stageStartedAt = performance.now();
+    const crisisResponse = getCrisisResponse(question);
+    const casualAnswer = crisisResponse ? null : getCasualAnswer(question);
+    const localOnly = Boolean(crisisResponse || casualAnswer);
+    const riskAssessment = crisisResponse ? crisisResponse.riskAssessment : casualAnswer ? {
+      riskLevel: 'normal', responseType: 'general', source: 'casual-rule', context: null,
+      semanticScores: null, needsClarification: false, followUpQuestion: null
+    } : await assessRiskWithSemantics(question, {
+      // 只把当前问题之前的历史用于承接式追问；急症与自伤危机仍优先看当前输入。
+      history: recentMessages.slice(0, -1)
     });
+    timing.riskMs = performance.now() - stageStartedAt;
+    const questionRisk = riskAssessment.riskLevel;
 
-    // 构建对话历史（最近10条）
-    const recentMessages = conversation.messages.slice(-10).map(msg => ({
-      role: msg.role,
-      content: msg.content
-    }));
+    stageStartedAt = performance.now();
+    const knowledgeDocs = localOnly ? [] : await safeRetrieve(question, mode, questionRisk);
+    const systemPrompt = localOnly ? null : ragService.buildAugmentedPrompt(SYSTEM_PROMPT, knowledgeDocs);
+    timing.retrievalMs = performance.now() - stageStartedAt;
 
-    // 调用 DeepSeek API
-    let aiAnswer;
-    try {
-      console.log('正在调用 DeepSeek API...');
-      console.log('API URL:', DEEPSEEK_API_URL);
-      console.log('API Key:', DEEPSEEK_API_KEY.substring(0, 15) + '...');
-      console.log('请求数据:', JSON.stringify({
-        model: DEEPSEEK_MODEL,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT.substring(0, 50) + '...' },
-          ...recentMessages
-        ]
-      }, null, 2));
-      
-      const deepseekResponse = await axios.post(
-        DEEPSEEK_API_URL,
-        {
-          model: DEEPSEEK_MODEL,
-          messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
-            ...recentMessages
-          ],
-          temperature: 0.7,
-          max_tokens: 500
-        },
-        {
-          headers: {
-            'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
-            'Content-Type': 'application/json'
+    stageStartedAt = performance.now();
+    let aiAnswer = crisisResponse ? crisisResponse.answer : casualAnswer;
+    const generation = crisisResponse
+      ? { provider: 'local_crisis', model: null }
+      : casualAnswer ? { provider: 'local_casual', model: null }
+        : { provider: 'deepseek', model: deepseekConfig.model };
+    if (!localOnly) {
+      try {
+        if (!deepseekConfig.apiKey) throw new Error('DEEPSEEK_API_KEY 未配置');
+        const deepseekResponse = await deepseekClient.post(
+          deepseekConfig.chatCompletionsUrl,
+          {
+            model: deepseekConfig.model,
+            messages: [{ role: 'system', content: systemPrompt }, ...recentMessages],
+            temperature: deepseekConfig.temperature,
+            max_tokens: deepseekConfig.maxTokens,
+            stream: false
           },
-          timeout: 30000 // 30秒超时
-        }
-      );
-      console.log('✅ API 调用成功！响应状态:', deepseekResponse.status);
-      aiAnswer = deepseekResponse.data.choices[0].message.content;
-    } catch (apiError) {
-      // DeepSeek API 不可用时的降级处理
-      console.warn('DeepSeek API 不可用，使用本地备用回复');
-      console.error('API 错误详情:', {
-        message: apiError.message,
-        code: apiError.code,
-        status: apiError.response?.status,
-        data: apiError.response?.data
-      });
-      aiAnswer = generateLocalResponse(question);
+          {
+            headers: { Authorization: `Bearer ${deepseekConfig.apiKey}`, 'Content-Type': 'application/json' },
+            timeout: deepseekConfig.timeout
+          }
+        );
+        aiAnswer = deepseekResponse.data.choices[0].message.content;
+      } catch (apiError) {
+        generation.provider = 'local_fallback';
+        generation.model = null;
+        console.warn('DeepSeek API 调用失败，使用本地备用回复:', apiError.message,
+          apiError.response ? `(HTTP ${apiError.response.status})` : '');
+        aiAnswer = generateLocalResponse(question);
+      }
     }
+    timing.generationMs = performance.now() - stageStartedAt;
 
-    // 添加 AI 回复
-    conversation.messages.push({
-      role: 'assistant',
-      content: aiAnswer,
-      timestamp: new Date()
+    // 安全门固定在“持久化 + HTTP 返回 + 语音播报”之前，危险原文没有异步展示窗口。
+    stageStartedAt = performance.now();
+    const reviewedAnswer = localOnly ? {
+      answer: aiAnswer,
+      check: {
+        status: 'passed', issues: [], reviewStage: 'pre-delivery', deliveryAction: 'released',
+        originalAnswerWithheld: false, finalAnswerOnly: true, citationStatus: 'not-applicable',
+        verifiedSourceCount: 0, medicalFactStatus: 'not-applicable', readability: { status: 'concise' }
+      }
+    } : finalizeAnswer({
+      answer: aiAnswer, riskAssessment, knowledgeDocs, safetyNotice: getSafetyNotice(questionRisk)
     });
+    timing.safetyMs = performance.now() - stageStartedAt;
+    aiAnswer = reviewedAnswer.answer;
+    const sources = ragService.toSources(knowledgeDocs);
 
-    // 保存对话
+    stageStartedAt = performance.now();
+    conversation.messages.push({
+      role: 'assistant', content: aiAnswer, sources, answerCheck: reviewedAnswer.check,
+      riskLevel: questionRisk, timestamp: new Date()
+    });
     await conversation.save();
+    timing.persistenceMs = performance.now() - stageStartedAt;
+    timing.serverTotalMs = performance.now() - requestStartedAt;
+    const roundedTiming = Object.fromEntries(Object.entries(timing).map(([key, value]) => [key, Math.round(value * 10) / 10]));
 
-    res.status(200).json({ 
+    res.status(200).json({
       success: true,
       message: 'AI 回答成功',
       data: {
         conversationId: conversation._id,
-        question: question,
+        question,
         answer: aiAnswer,
+        mode,
+        generation,
+        riskLevel: questionRisk,
+        risk: {
+          responseType: riskAssessment.responseType,
+          source: riskAssessment.source,
+          context: riskAssessment.context,
+          semanticScores: riskAssessment.semanticScores,
+          needsClarification: riskAssessment.needsClarification,
+          followUpQuestion: riskAssessment.followUpQuestion,
+          slots: riskAssessment.slots
+        },
+        answerCheck: reviewedAnswer.check,
+        sources,
+        timing: roundedTiming,
         timestamp: new Date()
       }
     });
-
   } catch (error) {
     console.error('AI 问答错误:', error.message);
-    console.error('API URL:', DEEPSEEK_API_URL);
-    console.error('错误详情:', {
-      status: error.response?.status,
-      statusText: error.response?.statusText,
-      data: error.response?.data,
-      code: error.code
-    });
-    
-    // 处理不同类型的错误
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
-      return res.status(504).json({ 
-        success: false,
-        message: 'AI 服务响应超时，请稍后重试', 
-        error_code: 'AI_TIMEOUT' 
-      });
+      return res.status(504).json({ success: false, message: 'AI 服务响应超时，请稍后重试', error_code: 'AI_TIMEOUT' });
     }
-
-    if (error.response?.status === 401 || error.response?.status === 403) {
-      return res.status(500).json({
-        success: false,
-        message: 'AI 服务配置错误，请检查 API 密钥',
-        error_code: 'AI_AUTH_ERROR'
-      });
-    }
-
-    if (error.response?.status === 404) {
-      return res.status(500).json({
-        success: false,
-        message: 'AI 服务端点不存在，请检查 API 地址配置',
-        error_code: 'AI_ENDPOINT_ERROR'
-      });
-    }
-
-    res.status(500).json({ 
-      success: false,
-      message: 'AI 服务暂时不可用，请稍后重试', 
-      error_code: 'INTERNAL_SERVER_ERROR' 
-    });
+    res.status(500).json({ success: false, message: 'AI 服务暂时不可用，请稍后重试', error_code: 'INTERNAL_SERVER_ERROR' });
   }
 };
 
@@ -238,14 +258,17 @@ exports.getConversations = async (req, res) => {
       .lean();
 
     // 为每个对话添加消息数量和最后一条消息
-    const conversationsWithInfo = conversations.map(conv => ({
-      _id: conv._id,
-      title: conv.title,
-      messageCount: conv.messages.length,
-      lastMessage: conv.messages[conv.messages.length - 1]?.content.substring(0, 50) + '...',
-      createdAt: conv.createdAt,
-      updatedAt: conv.updatedAt
-    }));
+    const conversationsWithInfo = conversations.map(conv => {
+      const lastMsg = conv.messages[conv.messages.length - 1];
+      return {
+        _id: conv._id,
+        title: conv.title,
+        messageCount: conv.messages.length,
+        lastMessage: lastMsg ? lastMsg.content.substring(0, 50) + '...' : '',
+        createdAt: conv.createdAt,
+        updatedAt: conv.updatedAt
+      };
+    });
 
     const total = await Conversation.countDocuments({ userId });
 
@@ -264,10 +287,10 @@ exports.getConversations = async (req, res) => {
 
   } catch (error) {
     console.error('获取对话列表错误:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: '获取对话列表失败', 
-      error_code: 'INTERNAL_SERVER_ERROR' 
+      message: '获取对话列表失败',
+      error_code: 'INTERNAL_SERVER_ERROR'
     });
   }
 };
@@ -296,10 +319,10 @@ exports.getConversation = async (req, res) => {
 
   } catch (error) {
     console.error('获取对话详情错误:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: '获取对话详情失败', 
-      error_code: 'INTERNAL_SERVER_ERROR' 
+      message: '获取对话详情失败',
+      error_code: 'INTERNAL_SERVER_ERROR'
     });
   }
 };
@@ -329,88 +352,10 @@ exports.deleteConversation = async (req, res) => {
 
   } catch (error) {
     console.error('删除对话错误:', error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      message: '删除对话失败', 
-      error_code: 'INTERNAL_SERVER_ERROR' 
-    });
-  }
-};
-
-// 旧的接口保持兼容
-
-// 智能问答 (旧接口)
-exports.chat = (req, res) => {
-  try {
-    const { question } = req.body;
-    
-    if (!question) {
-      return res.status(400).json({ 
-        message: '缺少问题参数', 
-        error_code: 'MISSING_QUESTION' 
-      });
-    }
-    
-    const simulatedResponse = `关于“${question}”的问题，建议您咨询专业的医疗人员获取最准确的信息。`;
-    
-    res.status(200).json({ 
-      message: '问答成功', 
-      data: {
-        question: question,
-        answer: simulatedResponse,
-        timestamp: new Date()
-      }
-    });
-  } catch (error) {
-    console.error('智能问答错误:', error);
-    res.status(500).json({ 
-      message: '服务器内部错误', 
-      error_code: 'INTERNAL_SERVER_ERROR' 
-    });
-  }
-};
-
-// 语音识别
-exports.speechToText = (req, res) => {
-  try {
-    res.status(200).json({ 
-      message: '语音识别成功', 
-      data: {
-        text: '模拟识别的语音文本内容',
-        confidence: 0.95,
-        timestamp: new Date()
-      }
-    });
-  } catch (error) {
-    console.error('语音识别错误:', error);
-    res.status(500).json({ 
-      message: '服务器内部错误', 
-      error_code: 'INTERNAL_SERVER_ERROR' 
-    });
-  }
-};
-
-// 运动姿势分析
-exports.poseAnalysis = (req, res) => {
-  try {
-    res.status(200).json({ 
-      message: '姿势分析成功', 
-      data: {
-        feedback: '您的运动姿势基本正确，建议保持背部挺直，动作幅度可以适当加大。',
-        score: 85,
-        suggestions: [
-          '保持背部挺直',
-          '适当加大动作幅度',
-          '注意呼吸节奏'
-        ],
-        timestamp: new Date()
-      }
-    });
-  } catch (error) {
-    console.error('运动姿势分析错误:', error);
-    res.status(500).json({ 
-      message: '服务器内部错误', 
-      error_code: 'INTERNAL_SERVER_ERROR' 
+      message: '删除对话失败',
+      error_code: 'INTERNAL_SERVER_ERROR'
     });
   }
 };

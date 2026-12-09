@@ -3,7 +3,10 @@ const router = express.Router();
 const medicationController = require('../controllers/medicationController');
 const { auth } = require('../middleware/auth');
 
-// 所有路由都需要认证
+// 公共药物科普查询，不读取或保存任何个人健康记录，游客也可使用
+router.get('/drug-info', medicationController.getDrugInfo);
+
+// 个人提醒与用药记录都需要认证
 router.use(auth);
 
 router.post('/reminders', medicationController.setReminder);

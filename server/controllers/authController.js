@@ -1,9 +1,8 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 
-// JWT 密钥（应从环境变量读取）
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
-const JWT_EXPIRE = process.env.JWT_EXPIRE || '7d';
+// JWT 配置（统一从 config/jwt 读取；生产环境未配置密钥时拒绝启动）
+const { JWT_SECRET, JWT_EXPIRE } = require('../config/jwt');
 
 // 生成 JWT Token
 const generateToken = (userId, email) => {

@@ -31,6 +31,7 @@ import { LoadingOutlined, ReloadOutlined } from '@ant-design/icons';
 import request from '../../api/request';
 import dayjs from 'dayjs';
 import { useAuth } from '../../context/AuthContext';
+import './Diet.css';
 
 const NutritionTracker = () => {
   const { user } = useAuth();
@@ -41,6 +42,7 @@ const NutritionTracker = () => {
   const [stats, setStats] = useState(null);
   const [advices, setAdvices] = useState([]);
   const [plans, setPlans] = useState([]);
+  const [plansLoaded, setPlansLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [adviceLoading, setAdviceLoading] = useState(false);
   const [chartData, setChartData] = useState([]);
@@ -61,10 +63,11 @@ const NutritionTracker = () => {
   // 获取饮食计划列表
   const fetchPlans = async () => {
     try {
+      setPlansLoaded(false);
       const response = await request.get('/api/diet/plans');
       const plans = response.data.data || [];
       setPlans(plans);
-      
+
       // 为图表準备数据
       const data = plans.slice(0, 7).map(plan => ({
         date: dayjs(plan.planDate).format('MM-DD'),
@@ -76,30 +79,64 @@ const NutritionTracker = () => {
       setChartData(data);
     } catch (error) {
       message.error('获取饮食计划失败: ' + (error.response?.data?.message || error.message));
+    } finally {
+      setPlansLoaded(true);
     }
   };
 
-  // 获取AI建议
+  // 获取AI建议：无实际餐食数据时直接提示，不发起无效请求。
   const fetchDietAdvice = async () => {
+    if (!plansLoaded) {
+      message.info('饮食数据正在加载，请稍候再获取 AI 建议。');
+      return;
+    }
+    const hasMealData = plans.some(plan =>
+      ['breakfast', 'lunch', 'dinner', 'snacks'].some(mealName => {
+        const meal = plan[mealName];
+        return Boolean(meal?.description?.trim())
+          || ['calories', 'protein', 'fat', 'carbs'].some(field => Number(meal?.[field]) > 0);
+      })
+    );
+    if (!hasMealData) {
+      setAdvices([]);
+      message.warning('您还没有填入饮食数据，请先在“饮食计划管理”中新增计划并填写至少一餐。');
+      return;
+    }
+
     try {
       setAdviceLoading(true);
       const response = await request.post('/api/diet/advice', {
-        userId: user._id,
         recentStats: stats,
-        userGoals: ''
+        health_conditions: user.healthConditions || '',
+        dietary_preferences: user.dietaryPreferences || ''
       });
-      setAdvices([response.data.data]);
+      const advice = response.data.data?.advice;
+      if (response.data.code === 'NO_DIET_DATA' || !advice) {
+        setAdvices([]);
+        message.info(response.data.message || '您还没有填入饮食数据，请先新增饮食计划。');
+        return;
+      }
+      setAdvices([{ title: 'AI 饮食建议', content: advice }]);
       message.success('AI建议已获取');
     } catch (error) {
-      message.error('AI建议获取失败: ' + (error.response?.data?.message || error.message));
+      if (error.response?.data?.code === 'NO_DIET_DATA') {
+        message.info(error.response.data.message);
+      } else {
+        message.error('AI建议获取失败: ' + (error.response?.data?.message || error.message));
+      }
     } finally {
       setAdviceLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchStats();
-    fetchPlans();
+    const refreshDietData = () => {
+      fetchStats();
+      fetchPlans();
+    };
+    refreshDietData();
+    window.addEventListener('diet-data-updated', refreshDietData);
+    return () => window.removeEventListener('diet-data-updated', refreshDietData);
   }, []);
 
   if (loading) {

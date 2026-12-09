@@ -1,99 +1,63 @@
-/* 认证页面样式 */
-
 .auth-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 48px 20px;
+  background: oklch(95% 0.025 160);
+  background-image: radial-gradient(circle at 18% 12%, oklch(88% 0.065 154 / 0.75), transparent 38%);
 }
-
 .auth-card {
   width: 100%;
-  max-width: 450px;
-  border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  max-width: 480px;
+  border: 1px solid oklch(88% 0.02 160);
+  border-radius: 24px;
+  box-shadow: 0 24px 70px oklch(30% 0.05 170 / 0.14);
+  overflow: hidden;
 }
-
-.auth-card :global(.ant-card-head) {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
+.auth-card .ant-card-head {
+  padding: 12px 12px 0;
+  border-bottom: 0;
+  background: var(--color-surface);
 }
-
-.auth-card :global(.ant-card-head .ant-card-head-title) {
-  color: white;
-  font-weight: 600;
-  font-size: 18px;
+.auth-card .ant-card-head-title {
+  color: var(--color-brand-deep);
+  font-weight: 700;
+  font-size: 26px;
 }
-
-.auth-footer {
-  text-align: center;
-  margin-top: 16px;
-  font-size: 14px;
-  color: #666;
+.auth-card .ant-card-body { padding: 28px 32px 32px; }
+.auth-card .ant-form-item-label > label { font-size: 16px; color: var(--color-text); }
+.auth-card .ant-input-affix-wrapper,
+.auth-card .ant-select-selector { border-radius: 10px !important; }
+.auth-card .ant-btn-primary {
+  min-height: 48px;
+  font-weight: 700;
+  font-size: 17px;
+  box-shadow: none;
 }
-
-.auth-footer a {
-  color: #1890ff;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.auth-footer a:hover {
-  color: #40a9ff;
-}
-
-/* 响应式设计 */
+.auth-footer { text-align: center; margin-top: 20px; color: var(--color-muted); }
+.auth-footer a { display: inline-block; min-height: 44px; line-height: 44px; font-weight: 700; text-decoration: none; }
 @media (max-width: 576px) {
-  .auth-container {
-    min-height: auto;
-    padding: 40px 20px;
-  }
-
-  .auth-card {
-    max-width: 100%;
-  }
+  .auth-container { padding: 24px 16px; align-items: start; }
+  .auth-card .ant-card-body { padding: 24px 20px; }
 }
 
-/* 表单动画 */
-.auth-card :global(.ant-form-item) {
-  animation: slideInUp 0.3s ease-out;
-}
-
-@keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* 输入框样式 */
-.auth-card :global(.ant-input),
-.auth-card :global(.ant-input-number),
-.auth-card :global(.ant-select-selector) {
-  border-radius: 4px;
-}
-
-.auth-card :global(.ant-input:focus),
-.auth-card :global(.ant-input-focused) {
-  border-color: #667eea !important;
-  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
-}
-
-/* 按钮样式 */
-.auth-card :global(.ant-btn-primary) {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-  font-weight: 600;
-  font-size: 16px;
-}
-
-.auth-card :global(.ant-btn-primary:hover),
-.auth-card :global(.ant-btn-primary:focus) {
-  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+.auth-welcome { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; padding: 16px; border-radius: 14px; color: var(--color-brand-deep); background: var(--primitive-teal-100); }
+.auth-welcome__mark { flex: 0 0 46px; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; color: oklch(98% 0.008 145); background: var(--color-brand); font-size: 22px; }
+.auth-welcome strong { display: block; font-size: 18px; }
+.auth-welcome p { margin: 4px 0 0; color: var(--color-muted); font-size: 13px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 22px 0 16px; color: var(--color-muted); font-size: 13px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: oklch(89% 0.025 155); }
+.guest-entry { width: 100%; min-height: 76px; display: grid; grid-template-columns: 42px 1fr 18px; align-items: center; gap: 12px; padding: 13px 14px; border: 2px solid var(--color-brand); border-radius: 14px; color: var(--color-brand-deep); background: oklch(95% 0.028 155); text-align: left; transition: transform 160ms ease, background-color 160ms ease; }
+.guest-entry:hover { transform: translateY(-2px); background: oklch(91% 0.05 155); }
+.guest-entry:active { transform: scale(0.99); }
+.guest-entry__icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; color: oklch(98% 0.008 145); background: var(--color-brand); font-size: 21px; }
+.guest-entry strong, .guest-entry small { display: block; }
+.guest-entry strong { font-size: 16px; line-height: 1.5; }
+.guest-entry small { margin-top: 3px; color: var(--color-muted); font-size: 12px; line-height: 1.5; }
+.guest-entry-note { margin: 10px 0 0; color: var(--color-muted); font-size: 12px; text-align: center; }
+@media (max-width: 576px) {
+  .auth-welcome { padding: 13px; }
+  .guest-entry { grid-template-columns: 38px 1fr 14px; gap: 9px; padding-inline: 11px; }
+  .guest-entry__icon { width: 38px; height: 38px; }
+  .guest-entry strong { font-size: 15px; }
 }

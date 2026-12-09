@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Form, Input, Button, Card, Alert, Spin, Select } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useAuth } from '../../context/AuthContext';
+import GuestEntry from './GuestEntry';
 import '../auth/Auth.css';
 
 const Register = () => {
@@ -177,6 +178,8 @@ const Register = () => {
               </Button>
             </Form.Item>
           </Form>
+
+          <GuestEntry />
 
           <div className="auth-footer">
             已有账户？<Link to="/login">立即登录</Link>

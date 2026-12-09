@@ -1,79 +1,80 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Avatar, Dropdown, Space, Divider } from 'antd';
-import { UserOutlined, LogoutOutlined, SettingOutlined, HomeOutlined, RobotOutlined } from '@ant-design/icons';
+import {
+  AppleOutlined, AuditOutlined, BookOutlined, HomeOutlined, LockOutlined, LoginOutlined, LogoutOutlined,
+  MedicineBoxOutlined, MessageOutlined, HeartOutlined, UserOutlined, CloseOutlined,
+  SearchOutlined, SmileOutlined
+} from '@ant-design/icons';
 import { useAuth } from '../../context/AuthContext';
 
-const Sidebar = ({ onPageChange }) => {
+const navigation = [
+  { id: 'home', label: '首页', icon: HomeOutlined },
+  { id: 'ai-assistant', label: 'AI 健康问答', icon: MessageOutlined, restricted: true },
+  { id: 'medication-reminder', label: '用药提醒', icon: MedicineBoxOutlined, restricted: true },
+  { id: 'drug-info', label: '药物信息', icon: SearchOutlined },
+  { id: 'diet', label: '饮食管理', icon: AppleOutlined, restricted: true },
+  { id: 'exercise', label: '运动指导', icon: HeartOutlined, restricted: true },
+  { id: 'education', label: '健康宣教', icon: BookOutlined },
+  { id: 'knowledge-governance', label: '知识审核治理', icon: AuditOutlined, roles: ['editor', 'reviewer', 'admin'] }
+];
+
+const Sidebar = ({ currentPage, onPageChange, open, onClose }) => {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, isGuest, logout } = useAuth();
+  const visibleNavigation = navigation.filter((item) => !item.roles || item.roles.includes(user?.role));
 
-  const handleNavigation = (page) => {
-    if (onPageChange) {
-      onPageChange(page);
-    }
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleKey = (event) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [open, onClose]);
+
+  const selectPage = (page) => {
+    onPageChange(page);
+    onClose();
   };
-
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
-  const userMenu = (
-    <Menu>
-      <Menu.Item key="profile" icon={<UserOutlined />}>
-        <a href="/profile">个人资料</a>
-      </Menu.Item>
-      <Menu.Item key="settings" icon={<SettingOutlined />}>
-        <a href="/settings">设置</a>
-      </Menu.Item>
-      <Divider style={{ margin: '8px 0' }} />
-      <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>
-        登出
-      </Menu.Item>
-    </Menu>
-  );
-
   return (
-    <aside className="app-sidebar">
-      <div style={{ padding: '16px', borderBottom: '1px solid #e8e8e8', marginBottom: '16px' }}>
-        {user && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Space>
-              <Avatar size="large" icon={<UserOutlined />} />
-              <div>
-                <div style={{ fontWeight: 'bold' }}>{user.username}</div>
-                <div style={{ fontSize: '12px', color: '#999' }}>{user.email}</div>
-              </div>
-            </Space>
-            <Dropdown menu={{ items: [
-              { key: 'profile', icon: <UserOutlined />, label: '个人资料', onClick: () => navigate('/profile') },
-              { key: 'logout', icon: <LogoutOutlined />, label: '登出', onClick: handleLogout }
-            ] }} trigger="click">
-              <a href="#" onClick={e => e.preventDefault()} style={{ color: '#1890ff' }}>\u2228</a>
-            </Dropdown>
-          </div>
-        )}
-      </div>
-
-      <ul>
-        <li><a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('home'); }}><HomeOutlined /> 首页</a></li>
-        <li><a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('ai-assistant'); }}><RobotOutlined /> AI助手</a></li>
-        <li><a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('medication-reminder'); }}>用药提醒</a></li>
-        <li><a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('drug-info'); }}>药物信息</a></li>
-        <li><a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('diet'); }}>饮食管理</a></li>
-        <li><a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('exercise'); }}>运动指导</a></li>
-        <li><a href="/profile">个人资料</a></li>
-      </ul>
-
-      <Divider style={{ margin: '16px 0' }} />
-
-      <div style={{ padding: '0 16px', textAlign: 'center' }}>
-        <a href="#" onClick={(e) => { e.preventDefault(); handleLogout(); }} style={{ color: '#ff4d4f', fontSize: '14px' }}>
-          <LogoutOutlined /> 登出
-        </a>
-      </div>
-    </aside>
+    <>
+      {open && <button className="nav-backdrop" type="button" onClick={onClose} aria-label="关闭导航遮罩" />}
+      <aside id="main-navigation" className={`app-sidebar ${open ? 'is-open' : ''}`} aria-label="主要导航">
+        <div className="sidebar-title">
+          <span>{isGuest ? '游客健康服务' : '健康服务'}</span>
+          <button className="sidebar-close" type="button" onClick={onClose} aria-label="关闭导航"><CloseOutlined /></button>
+        </div>
+        {isGuest && <div className="sidebar-guest-label"><SmileOutlined />公共内容直接看，个人记录登录后用</div>}
+        <nav>
+          <ul>
+            {visibleNavigation.map(({ id, label, icon: Icon, restricted }) => (
+              <li key={id}>
+                <button type="button" className={currentPage === id ? 'is-active' : ''} onClick={() => selectPage(id)} aria-current={currentPage === id ? 'page' : undefined} aria-label={isGuest && restricted ? `${label}，登录后使用` : label}>
+                  <Icon /><span>{label}</span>{isGuest && restricted && <LockOutlined className="nav-lock" aria-hidden="true" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="sidebar-bottom">
+          {isGuest ? (
+            <>
+              <button type="button" onClick={() => { onClose(); navigate('/login'); }}><LoginOutlined />登录账号</button>
+              <button type="button" onClick={() => { onClose(); navigate('/register'); }}><UserOutlined />免费注册</button>
+              <button type="button" className="logout-button" onClick={handleLogout}><LogoutOutlined />退出游客模式</button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => { onClose(); navigate('/profile'); }}><UserOutlined />个人资料</button>
+              <button type="button" className="logout-button" onClick={handleLogout}><LogoutOutlined />安全退出</button>
+            </>
+          )}
+        </div>
+      </aside>
+    </>
   );
 };
 
