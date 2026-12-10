@@ -1,0 +1,147 @@
+.drug-info-page {
+  display: grid;
+  gap: 20px;
+}
+
+.drug-search-bar {
+  display: flex;
+  gap: 12px;
+}
+
+.drug-search-bar .ant-input-affix-wrapper {
+  flex: 1;
+}
+
+.drug-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.drug-quick-chips__label {
+  color: var(--color-muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.drug-chip {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 1px solid var(--border-warm);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--color-brand-deep);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.drug-chip:hover {
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand);
+}
+
+.drug-chip.is-active {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: #fff;
+}
+
+.drug-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.drug-detail-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.drug-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.drug-detail-block {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-warm);
+}
+
+.drug-detail-block h4 {
+  margin-top: 0 !important;
+  color: var(--color-brand-deep);
+}
+
+.drug-detail-block p {
+  margin-bottom: 0;
+  line-height: 1.75;
+}
+
+.drug-alert-box {
+  padding: 16px 20px;
+  border-radius: 16px;
+  margin-bottom: 14px;
+}
+
+.drug-alert-box h4 {
+  margin-top: 0 !important;
+}
+
+.drug-alert-box p {
+  margin-bottom: 0;
+  line-height: 1.75;
+}
+
+.drug-alert-box--warn {
+  background: var(--color-accent-soft);
+  border: 1px solid #eed0b0;
+}
+
+.drug-alert-box--warn h4 {
+  color: #9a5310;
+}
+
+.drug-alert-box--danger {
+  background: #fff2f0;
+  border: 1px solid #f5b3ad;
+}
+
+.drug-alert-box--danger h4 {
+  color: #b81c22;
+}
+
+.drug-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.App--large .drug-chip {
+  min-height: 42px;
+  font-size: 16px;
+}
+
+.App--large .drug-detail-block p,
+.App--large .drug-alert-box p {
+  font-size: 18px;
+}
+
+@media (max-width: 720px) {
+  .drug-search-bar {
+    flex-direction: column;
+  }
+  .drug-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

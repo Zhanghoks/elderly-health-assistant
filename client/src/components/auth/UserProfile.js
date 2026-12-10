@@ -243,22 +243,22 @@ const UserProfile = () => {
 
   const infoContent = (
     <Card>
-      <Row gutter={16}>
-        <Col span={8}>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} sm={8}>
           <Statistic
             title="用户名"
             value={user.username}
             prefix={<UserOutlined />}
           />
         </Col>
-        <Col span={8}>
+        <Col xs={24} sm={8}>
           <Statistic
             title="邮箱"
             value={user.email}
             prefix={<MailOutlined />}
           />
         </Col>
-        <Col span={8}>
+        <Col xs={24} sm={8}>
           <Statistic
             title="年龄"
             value={user.age || '未设置'}
@@ -269,39 +269,39 @@ const UserProfile = () => {
 
       <Divider />
 
-      <Row gutter={16}>
-        <Col span={8}>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} sm={8}>
           <Statistic
             title="性别"
             value={user.gender || '未设置'}
           />
         </Col>
-        <Col span={8}>
+        <Col xs={24} sm={8}>
           <Statistic
             title="联系电话"
             value={user.phone || '未设置'}
             prefix={<PhoneOutlined />}
           />
         </Col>
-        <Col span={8}>
+        <Col xs={24} sm={8}>
           <Statistic
             title="账户状态"
             value={user.isActive ? '正常' : '已禁用'}
-            valueStyle={{ color: user.isActive ? '#52c41a' : '#ff4d4f' }}
+            valueStyle={{ color: user.isActive ? '#1b5e4f' : '#b81c22' }}
           />
         </Col>
       </Row>
 
       <Divider />
 
-      <Row gutter={16}>
-        <Col span={12}>
+      <Row gutter={[16, 16]}>
+        <Col xs={24} sm={12}>
           <Statistic
             title="注册时间"
             value={new Date(user.createdAt).toLocaleDateString('zh-CN')}
           />
         </Col>
-        <Col span={12}>
+        <Col xs={24} sm={12}>
           <Statistic
             title="最后更新"
             value={new Date(user.updatedAt).toLocaleDateString('zh-CN')}
@@ -312,8 +312,15 @@ const UserProfile = () => {
   );
 
   return (
-    <div style={{ maxWidth: 800, margin: '0 auto', padding: 24 }}>
-      <Card title="用户个人资料" style={{ marginBottom: 16 }}>
+    <div style={{ maxWidth: 960, margin: '0 auto', display: 'grid', gap: 20 }}>
+      <header className="module-header">
+        <div className="module-header__main">
+          <span className="module-header__kicker"><UserOutlined /> 个人资料</span>
+          <h2>{user.firstName || user.username} 的账号信息</h2>
+          <p>当前角色：{user.role === 'admin' ? '管理员' : user.role === 'reviewer' ? '审核员' : '普通用户'} · 可在此查看基本信息、完善资料或修改密码。</p>
+        </div>
+      </header>
+      <Card className="surface-card">
         <Tabs
           activeKey={activeTab}
           onChange={setActiveTab}

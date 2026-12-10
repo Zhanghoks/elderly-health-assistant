@@ -41,6 +41,10 @@ const ConversationSchema = new mongoose.Schema({
       enum: ['emergency', 'high', 'normal'],
       default: undefined
     },
+    retrievalTrace: {
+      type: mongoose.Schema.Types.Mixed,
+      default: undefined
+    },
     timestamp: {
       type: Date,
       default: Date.now

@@ -1,15 +1,16 @@
-.governance-page { display: grid; gap: 24px; }
-.governance-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 30px 34px; border-radius: 24px; color: #f4fbf8; background: linear-gradient(135deg, #174f45, #237763); }
-.governance-header h1 { margin: 4px 0 8px; font-size: clamp(28px, 3vw, 38px); }
-.governance-header p { margin: 0; color: #d9ebe4; line-height: 1.7; }
-.governance-header > .anticon { font-size: 66px; color: #a9d9c7; }
-.governance-header .section-kicker { color: #b9e1d3; }
+.governance-page { display: grid; gap: 22px; }
+.governance-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px 32px; border-radius: 24px; color: #f6faf7; background: linear-gradient(135deg, #134237 0%, #1b5e4f 62%, #23705d 100%); box-shadow: var(--shadow-lift); }
+.governance-header h1 { margin: 4px 0 8px; font-size: clamp(26px, 2.8vw, 36px); color: #fff; }
+.governance-header p { margin: 0; color: rgba(246, 250, 247, 0.86); line-height: 1.7; }
+.governance-header > .anticon { font-size: 62px; color: #f4cda4; }
+.governance-header .section-kicker { color: #f8e5d0; }
 .governance-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.governance-stats .ant-card { border-radius: 18px; border: 1px solid var(--border-warm); box-shadow: var(--shadow-card); }
 .governance-stats .ant-card-body { padding: 20px; }
 .governance-stats span, .governance-stats strong { display: block; }
 .governance-stats span { color: var(--color-muted); font-size: 13px; }
-.governance-stats strong { margin-top: 6px; color: var(--color-brand-deep); font-size: 28px; }
-.governance-workbench { border-radius: 20px; }
+.governance-stats strong { margin-top: 6px; color: var(--color-brand-deep); font-size: 28px; font-variant-numeric: tabular-nums; }
+.governance-workbench { border-radius: 22px; border: 1px solid var(--border-warm); box-shadow: var(--shadow-card); }
 .governance-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid #e1eae6; }
 .governance-tabs button { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 0; border-radius: 10px; color: var(--color-muted); background: transparent; cursor: pointer; }
 .governance-tabs button.is-active { color: #fff; background: var(--color-brand); }

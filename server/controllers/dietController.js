@@ -2,6 +2,7 @@
 const DietPlan = require('../models/DietPlan');
 const deepseekConfig = require('../config/deepseek');
 const axios = require('axios');
+const demoStore = require('../services/localDemoStore');
 
 // 创建饮食计划
 exports.createDietPlan = async (req, res) => {
@@ -15,6 +16,24 @@ exports.createDietPlan = async (req, res) => {
         success: false,
         message: '需要提供计划日期'
       });
+    }
+
+    if (demoStore.isDemoFallbackActive()) {
+      const item = {
+        _id: demoStore.nextId('diet'),
+        userId,
+        planDate: new Date(planDate),
+        breakfast: breakfast || {},
+        lunch: lunch || {},
+        dinner: dinner || {},
+        snacks: snacks || {},
+        caloriesTarget: caloriesTarget || 2000,
+        notes: notes || '',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      demoStore.dietPlans.unshift(item);
+      return res.status(201).json({ success: true, message: '饮食计划创建成功', data: item });
     }
 
     // 创建饮食计划（使用认证用户的 userId）
@@ -51,6 +70,20 @@ exports.getDietPlans = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const userId = req.user.userId; // 从认证中间件获取 userId
+
+    if (demoStore.isDemoFallbackActive()) {
+      let list = demoStore.dietPlans.filter((p) => String(p.userId) === String(userId));
+      if (startDate && endDate) {
+        const s = new Date(startDate).getTime();
+        const e = new Date(endDate).getTime();
+        list = list.filter((p) => {
+          const t = new Date(p.planDate).getTime();
+          return t >= s && t <= e;
+        });
+      }
+      list.sort((a, b) => new Date(b.planDate) - new Date(a.planDate));
+      return res.status(200).json({ success: true, message: '获取饮食计划成功', data: list });
+    }
 
     // 构建查询条件 - 只查询当前用户的数据
     let query = { userId: userId };
@@ -94,7 +127,16 @@ exports.updateDietPlan = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.userId; // 从认证中间件获取 userId
-    const updateData = req.body;
+    const { breakfast, lunch, dinner, snacks, caloriesTarget, notes, planDate } = req.body;
+    const updateData = { breakfast, lunch, dinner, snacks, caloriesTarget, notes, planDate };
+    Object.keys(updateData).forEach((key) => updateData[key] === undefined && delete updateData[key]);
+
+    if (demoStore.isDemoFallbackActive()) {
+      const idx = demoStore.dietPlans.findIndex((p) => String(p._id) === String(id) && String(p.userId) === String(userId));
+      if (idx < 0) return res.status(404).json({ success: false, message: '未找到指定的饮食计划' });
+      demoStore.dietPlans[idx] = { ...demoStore.dietPlans[idx], ...updateData, updatedAt: new Date() };
+      return res.status(200).json({ success: true, message: '更新饮食计划成功', data: demoStore.dietPlans[idx] });
+    }
 
     // 首先检查该计划是否属于当前用户
     const plan = await DietPlan.findById(id);
@@ -136,6 +178,13 @@ exports.deleteDietPlan = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.userId; // 从认证中间件获取 userId
 
+    if (demoStore.isDemoFallbackActive()) {
+      const idx = demoStore.dietPlans.findIndex((p) => String(p._id) === String(id) && String(p.userId) === String(userId));
+      if (idx < 0) return res.status(404).json({ success: false, message: '未找到指定的饮食计划' });
+      const [removed] = demoStore.dietPlans.splice(idx, 1);
+      return res.status(200).json({ success: true, message: '删除饮食计划成功', data: removed });
+    }
+
     // 首先检查该计划是否属于当前用户
     const plan = await DietPlan.findById(id);
     if (!plan) {
@@ -176,25 +225,38 @@ exports.getNutritionStats = async (req, res) => {
     const { startDate, endDate } = req.query;
     const userId = req.user.userId; // 从认证中间件获取 userId
 
-    // 构建查询条件 - 只查询当前用户的数据
-    let query = { userId: userId };
-    if (startDate && endDate) {
-      query.planDate = {
-        $gte: new Date(startDate),
-        $lte: new Date(endDate)
-      };
-    }
+    let plans;
+    if (demoStore.isDemoFallbackActive()) {
+      plans = demoStore.dietPlans.filter((p) => String(p.userId) === String(userId));
+      if (startDate && endDate) {
+        const s = new Date(startDate).getTime();
+        const e = new Date(endDate).getTime();
+        plans = plans.filter((p) => {
+          const t = new Date(p.planDate).getTime();
+          return t >= s && t <= e;
+        });
+      }
+    } else {
+      // 构建查询条件 - 只查询当前用户的数据
+      let query = { userId: userId };
+      if (startDate && endDate) {
+        query.planDate = {
+          $gte: new Date(startDate),
+          $lte: new Date(endDate)
+        };
+      }
 
-    // 添加查询超时处理（5秒超时）
-    const plans = await Promise.race([
-      DietPlan.find(query),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('数据库查询超时、返回空数据')), 5000)
-      )
-    ]).catch(() => {
-      console.warn('数据库连接失败，使用空列表');
-      return [];
-    });
+      // 添加查询超时处理（5秒超时）
+      plans = await Promise.race([
+        DietPlan.find(query),
+        new Promise((_, reject) => 
+          setTimeout(() => reject(new Error('数据库查询超时、返回空数据')), 5000)
+        )
+      ]).catch(() => {
+        console.warn('数据库连接失败，使用空列表');
+        return [];
+      });
+    }
 
     // 计算统计数据
     let totalCalories = 0;
@@ -301,7 +363,12 @@ exports.getDietAdvice = async (req, res) => {
   try {
     const userId = req.user.userId;
     const { health_conditions, dietary_preferences, calorie_goal } = req.body;
-    const plans = await DietPlan.find({ userId }).sort({ planDate: -1 }).limit(7).lean();
+    const plans = demoStore.isDemoFallbackActive()
+      ? demoStore.dietPlans
+        .filter((p) => String(p.userId) === String(userId))
+        .sort((a, b) => new Date(b.planDate) - new Date(a.planDate))
+        .slice(0, 7)
+      : await DietPlan.find({ userId }).sort({ planDate: -1 }).limit(7).lean();
 
     if (!hasDietIntakeData(plans)) {
       return res.status(200).json({
@@ -309,6 +376,25 @@ exports.getDietAdvice = async (req, res) => {
         code: 'NO_DIET_DATA',
         message: '您还没有填入饮食数据，请先新增饮食计划并填写至少一餐后再获取 AI 建议。',
         data: null
+      });
+    }
+
+    const goalCalories = calorie_goal || plans[0].caloriesTarget || 2000;
+
+    if (!deepseekConfig.apiKey) {
+      const latest = plans[0];
+      const latestCalories = MEAL_KEYS.reduce((sum, key) => sum + (Number(latest[key]?.calories) || 0), 0);
+      const latestProtein = MEAL_KEYS.reduce((sum, key) => sum + (Number(latest[key]?.protein) || 0), 0);
+      const advice = [
+        `1. 总体评价：您最近一天记录总热量约 ${latestCalories} kcal（目标 ${goalCalories} kcal），蛋白质约 ${latestProtein} g。`,
+        '2. 三餐搭配建议：保持早餐优质蛋白（鸡蛋/牛奶/豆浆）+ 全谷物；午餐鱼禽蔬菜均衡；晚餐清淡易消化，加餐可选低糖水果或无糖酸奶。',
+        '3. 老年营养提醒：每天食盐控制在 5 克以内，注意三餐均匀分配蛋白质，主动少量多次饮温白开水（1500-1700ml，心肾疾病需遵医嘱）。',
+        '4. 免责提示：当前未配置线上大模型密钥，以上依据您的饮食记录生成通用建议，仅供参考，具体方案请咨询医生或营养师。'
+      ].join('\n\n');
+      return res.status(200).json({
+        success: true,
+        message: '获取智能饮食建议成功',
+        data: { advice, generatedAt: new Date() }
       });
     }
 

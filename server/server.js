@@ -6,17 +6,25 @@ const path = require('path');
 require('dotenv').config();
 const { mongoConfig } = require('./config/db');
 const ragService = require('./services/ragService');
+const llmWikiService = require('./services/llmWikiService');
+const deepseekConfig = require('./config/deepseek');
 const { assessRiskWithSemantics } = require('./services/semanticRiskService');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// 连接 MongoDB
+// 连接 MongoDB（未安装或未启动时自动回退本地演示模式与三层检索）
 mongoose.connect(mongoConfig.uri, mongoConfig.options)
   .then(() => {
     console.log('✅ MongoDB 数据库连接成功');
-    // 后台预热，不阻塞服务监听；若用户提前提问，会复用同一批加载 Promise。
+  })
+  .catch((err) => {
+    console.warn('⚠️ MongoDB 未连接，已自动切换至本地演示模式（内置演示账号 + 三层检索仍完整可用）:', err.message);
+  })
+  .finally(() => {
+    // 后台预热三层 Index/Wiki 与 RAG 索引，不阻塞端口监听
     Promise.allSettled([
+      llmWikiService.ensureWikiReady(),
       ragService.retrieveFromDB('老年人日常健康知识', 'rag'),
       assessRiskWithSemantics('老年人日常健康知识')
     ]).then((results) => {
@@ -24,13 +32,9 @@ mongoose.connect(mongoConfig.uri, mongoConfig.options)
       if (failed) {
         console.warn('问答服务预热未完成，首次提问时将按需重试:', failed.reason?.message || '未知原因');
       } else {
-        console.log('✅ 问答语义模型与检索索引已预热');
+        console.log('✅ 三层知识索引（Index → LLM Wiki → RAG）与语义安全规则已预热');
       }
     });
-  })
-  .catch((err) => {
-    console.error('❌ MongoDB 连接失败:', err.message);
-    // 继续启动，数据库不可用时由接口返回错误
   });
 
 // 安全响应头（关闭 CSP：CRA 构建的前端依赖内联脚本，按需再开启）
@@ -57,6 +61,23 @@ const exerciseRoutes = require('./routes/exerciseRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const knowledgeRoutes = require('./routes/knowledgeRoutes');
 const speechRoutes = require('./routes/speechRoutes');
+const wikiRoutes = require('./routes/wikiRoutes');
+
+app.get('/api/health', async (req, res) => {
+  const dbConnected = mongoose.connection.readyState === 1;
+  const wikiIndex = llmWikiService.loadWikiIndex() || await llmWikiService.ensureWikiReady().catch(() => null);
+  res.json({
+    success: true,
+    data: {
+      status: 'ok',
+      dbConnected,
+      mode: dbConnected ? 'mongodb' : 'local-demo',
+      wikiPagesCount: wikiIndex?.totalPages || 0,
+      wikiSourcesCount: wikiIndex?.totalSourceDocs || 0,
+      deepseekConfigured: Boolean(deepseekConfig.apiKey)
+    }
+  });
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/medication', medicationRoutes);
@@ -65,6 +86,7 @@ app.use('/api/exercise', exerciseRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/knowledge', knowledgeRoutes);
 app.use('/api/speech', speechRoutes);
+app.use('/api/wiki', wikiRoutes);
 
 // API 404 - 未匹配的 /api 请求返回 JSON 404，避免被 SPA 回退当作页面处理
 app.use('/api', (req, res) => {

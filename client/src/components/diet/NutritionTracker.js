@@ -35,10 +35,6 @@ import './Diet.css';
 
 const NutritionTracker = () => {
   const { user } = useAuth();
-
-  if (!user) {
-    return <div>加载中...</div>;
-  }
   const [stats, setStats] = useState(null);
   const [advices, setAdvices] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -130,6 +126,7 @@ const NutritionTracker = () => {
   };
 
   useEffect(() => {
+    if (!user) return undefined;
     const refreshDietData = () => {
       fetchStats();
       fetchPlans();
@@ -137,21 +134,31 @@ const NutritionTracker = () => {
     refreshDietData();
     window.addEventListener('diet-data-updated', refreshDietData);
     return () => window.removeEventListener('diet-data-updated', refreshDietData);
-  }, []);
+  }, [user]);
 
-  if (loading) {
-    return <Spin indicator={<LoadingOutlined />} />;
+  if (!user) {
+    return <div className="module-loading">加载中...</div>;
   }
 
-  // 镜闍最近一个计划
-  const latestPlan = plans[0];
+  if (loading) {
+    return <div className="module-loading"><Spin indicator={<LoadingOutlined style={{ fontSize: 28 }} />} /></div>;
+  }
 
-  // 早餐午餐晚餐热量预预总计
+  const latestPlan = plans[0];
+  const latestTotalCalories = latestPlan
+    ? (latestPlan.breakfast?.calories || 0)
+      + (latestPlan.lunch?.calories || 0)
+      + (latestPlan.dinner?.calories || 0)
+      + (latestPlan.snacks?.calories || 0)
+    : 0;
+  const targetCalories = latestPlan?.caloriesTarget || 2000;
+  const caloriePercent = Math.min(100, Math.round((latestTotalCalories / targetCalories) * 100));
+
   const mealCalories = [
-    { name: '早餐', value: stats?.avgCalories?.breakfast || 0, color: '#1890ff' },
-    { name: '午餐', value: stats?.avgCalories?.lunch || 0, color: '#52c41a' },
-    { name: '晚餐', value: stats?.avgCalories?.dinner || 0, color: '#faad14' },
-    { name: '加餐', value: stats?.avgCalories?.snacks || 0, color: '#f5222d' }
+    { name: '早餐', value: stats?.avgCalories?.breakfast || 0, color: '#0b5c7a' },
+    { name: '午餐', value: stats?.avgCalories?.lunch || 0, color: '#116b5b' },
+    { name: '晚餐', value: stats?.avgCalories?.dinner || 0, color: '#c47b16' },
+    { name: '加餐', value: stats?.avgCalories?.snacks || 0, color: '#4d9078' }
   ];
 
   return (
@@ -256,25 +263,16 @@ const NutritionTracker = () => {
             <Row gutter={[16, 16]}>
               <Col xs={24} lg={12}>
                 <div>
-                  <h4>热量达成褏率</h4>
+                  <h4>热量达成率（{latestTotalCalories} / {targetCalories} kcal）</h4>
                   <Progress
-                    percent={Math.round(
-                      ((latestPlan.breakfast?.calories || 0 +
-                        latestPlan.lunch?.calories || 0 +
-                        latestPlan.dinner?.calories || 0 +
-                        latestPlan.snacks?.calories || 0) /
-                        latestPlan.caloriesTarget) *
-                        100
-                    )}
-                    status={((latestPlan.breakfast?.calories || 0 +
-                      latestPlan.lunch?.calories || 0 +
-                      latestPlan.dinner?.calories || 0 +
-                      latestPlan.snacks?.calories || 0) > latestPlan.caloriesTarget ? 'exception' : 'success')}
+                    percent={caloriePercent}
+                    status={latestTotalCalories > targetCalories ? 'exception' : 'success'}
+                    strokeColor={latestTotalCalories > targetCalories ? '#cf1322' : '#116b5b'}
                   />
                 </div>
               </Col>
               <Col xs={24} lg={12}>
-                <h4>目标热量: {latestPlan.caloriesTarget} kcal</h4>
+                <h4>每日目标热量：{targetCalories} kcal</h4>
               </Col>
             </Row>
           </Card>
@@ -290,10 +288,10 @@ const NutritionTracker = () => {
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="breakfast" stroke="#1890ff" name="早餐" />
-                <Line type="monotone" dataKey="lunch" stroke="#52c41a" name="午餐" />
-                <Line type="monotone" dataKey="dinner" stroke="#faad14" name="晚餐" />
-                <Line type="monotone" dataKey="snacks" stroke="#f5222d" name="加餐" />
+                <Line type="monotone" dataKey="breakfast" stroke="#0b5c7a" strokeWidth={2.5} name="早餐" />
+                <Line type="monotone" dataKey="lunch" stroke="#116b5b" strokeWidth={2.5} name="午餐" />
+                <Line type="monotone" dataKey="dinner" stroke="#c47b16" strokeWidth={2.5} name="晚餐" />
+                <Line type="monotone" dataKey="snacks" stroke="#4d9078" strokeWidth={2.5} name="加餐" />
               </LineChart>
             </ResponsiveContainer>
           </Card>

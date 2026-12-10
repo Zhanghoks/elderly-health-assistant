@@ -7,7 +7,10 @@
 //
 // 纯函数部分（buildIndex / bm25Search / rerank）不依赖数据库，便于离线测试与评估。
 
+const mongoose = require('mongoose');
 const Knowledge = require('../models/Knowledge');
+const knowledgeSeed = require('../data/knowledgeSeed');
+const journalEvidenceSeed = require('../data/journalEvidenceSeed');
 const { assessRisk } = require('./riskService');
 const vectorService = require('./vectorService');
 
@@ -37,34 +40,83 @@ const TF_SCALE = 1024;
 // 不为每篇文档长期保存 tokens 和 Map，避免十万级数据占用数 GB 内存。
 function buildIndex(docs) {
   const docLengths = new Uint32Array(docs.length);
+  const docNorm = new Float64Array(docs.length);
   const postings = new Map();
+  const categoryPostings = new Map();
+  const emergencyPostings = new Map();
+  const docByTitle = new Map();
   let totalLength = 0;
 
   docs.forEach((doc, i) => {
+    if (doc.title && !docByTitle.has(doc.title)) {
+      docByTitle.set(doc.title, doc);
+    }
+
     // 标题与人工标签双倍权重；标签可补足“老年痴呆 → 认知障碍”等同义主题。
     const tags = Array.isArray(doc.tags) ? doc.tags.join(' ') : '';
     const tokens = tokenize(`${doc.title} ${doc.title} ${tags} ${tags} ${doc.content}`);
     docLengths[i] = tokens.length;
     totalLength += tokens.length;
 
+    let catMap = categoryPostings.get(doc.category);
+    if (!catMap) {
+      catMap = new Map();
+      categoryPostings.set(doc.category, catMap);
+    }
+    const isEmergency = doc.riskLevel === 'emergency';
+
     const frequencies = new Map();
     for (const token of tokens) frequencies.set(token, (frequencies.get(token) || 0) + 1);
     for (const [term, frequency] of frequencies) {
+      // 单个 Number 同时保存文档序号和词频；正常知识文本的词频远低于 1024。
+      const encoded = i * TF_SCALE + Math.min(frequency, TF_SCALE - 1);
+
       let list = postings.get(term);
       if (!list) {
         list = [];
         postings.set(term, list);
       }
-      // 单个 Number 同时保存文档序号和词频；正常知识文本的词频远低于 1024。
-      list.push(i * TF_SCALE + Math.min(frequency, TF_SCALE - 1));
+      list.push(encoded);
+
+      let catList = catMap.get(term);
+      if (!catList) {
+        catList = [];
+        catMap.set(term, catList);
+      }
+      catList.push(encoded);
+
+      if (isEmergency) {
+        let emList = emergencyPostings.get(term);
+        if (!emList) {
+          emList = [];
+          emergencyPostings.set(term, emList);
+        }
+        emList.push(encoded);
+      }
     }
   });
+
+  const avgdl = totalLength / (docs.length || 1);
+  for (let i = 0; i < docs.length; i++) {
+    docNorm[i] = BM25_K1 * (1 - BM25_B + (BM25_B * docLengths[i]) / avgdl);
+  }
+
+  const idfMap = new Map();
+  for (const [term, list] of postings) {
+    const n = list.length;
+    idfMap.set(term, Math.log((docs.length - n + 0.5) / (n + 0.5) + 1));
+  }
 
   return {
     docs,
     docLengths,
-    avgdl: totalLength / (docs.length || 1),
+    docNorm,
+    avgdl,
     postings,
+    categoryPostings,
+    emergencyPostings,
+    docByTitle,
+    idfMap,
     N: docs.length
   };
 }
@@ -80,24 +132,78 @@ function expandSafetyQuery(question) {
   return q;
 }
 
-// 仅对包含查询词的文档计算 BM25，不再扫描和复制全库文档。
-function bm25Search(index, question, topK = 20) {
+function scorePostingList(scores, list, idf, index) {
+  const docNorm = index.docNorm;
+  for (let k = 0; k < list.length; k++) {
+    const encoded = list[k];
+    const i = Math.floor(encoded / TF_SCALE);
+    const f = encoded % TF_SCALE;
+    const norm = docNorm
+      ? docNorm[i]
+      : BM25_K1 * (1 - BM25_B + (BM25_B * index.docLengths[i]) / index.avgdl);
+    const score = (idf * f * (BM25_K1 + 1)) / (f + norm);
+    scores.set(i, (scores.get(i) || 0) + score);
+  }
+}
+
+// 仅对包含查询词的文档计算 BM25；支持由 Layer 1 Index 引导的分类剪枝倒排检索。
+function bm25Search(index, question, topK = 20, scopeHints = null) {
   const queryTokens = [...new Set(tokenize(expandSafetyQuery(question)))];
   const scores = new Map();
 
-  for (const term of queryTokens) {
-    const list = index.postings.get(term);
-    if (!list || !list.length) continue;
-    const n = list.length;
-    const idf = Math.log((index.N - n + 0.5) / (n + 0.5) + 1);
+  const useScoped = Boolean(
+    scopeHints?.scoped &&
+    Array.isArray(scopeHints.preferredCategories) &&
+    scopeHints.preferredCategories.length &&
+    index.categoryPostings
+  );
 
-    for (const encoded of list) {
-      const i = Math.floor(encoded / TF_SCALE);
-      const f = encoded % TF_SCALE;
-      const dl = index.docLengths[i];
-      const score = idf * (f * (BM25_K1 + 1))
-        / (f + BM25_K1 * (1 - BM25_B + (BM25_B * dl) / index.avgdl));
-      scores.set(i, (scores.get(i) || 0) + score);
+  if (useScoped) {
+    const scopedCats = [...new Set(scopeHints.preferredCategories)];
+    const catSet = new Set(scopedCats);
+    const includeEmergency = scopeHints.riskLevel === 'emergency' && index.emergencyPostings;
+
+    for (const term of queryTokens) {
+      const fullList = index.postings.get(term);
+      if (!fullList || !fullList.length) continue;
+      const idf = index.idfMap
+        ? index.idfMap.get(term)
+        : Math.log((index.N - fullList.length + 0.5) / (fullList.length + 0.5) + 1);
+
+      for (const cat of scopedCats) {
+        const catList = index.categoryPostings.get(cat)?.get(term);
+        if (catList && catList.length) scorePostingList(scores, catList, idf, index);
+      }
+      if (includeEmergency) {
+        const emList = index.emergencyPostings.get(term);
+        if (emList && emList.length) {
+          const docNorm = index.docNorm;
+          for (let k = 0; k < emList.length; k++) {
+            const encoded = emList[k];
+            const i = Math.floor(encoded / TF_SCALE);
+            if (catSet.has(index.docs[i].category)) continue;
+            const f = encoded % TF_SCALE;
+            const norm = docNorm
+              ? docNorm[i]
+              : BM25_K1 * (1 - BM25_B + (BM25_B * index.docLengths[i]) / index.avgdl);
+            const score = (idf * f * (BM25_K1 + 1)) / (f + norm);
+            scores.set(i, (scores.get(i) || 0) + score);
+          }
+        }
+      }
+    }
+  }
+
+  // 若未启用分类剪枝或剪枝命中过少，自动回退全库倒排保证零召回损失
+  if (!useScoped || scores.size < Math.min(topK, 3)) {
+    scores.clear();
+    for (const term of queryTokens) {
+      const list = index.postings.get(term);
+      if (!list || !list.length) continue;
+      const idf = index.idfMap
+        ? index.idfMap.get(term)
+        : Math.log((index.N - list.length + 0.5) / (list.length + 0.5) + 1);
+      scorePostingList(scores, list, idf, index);
     }
   }
 
@@ -142,12 +248,14 @@ function matchesEmergencyTopic(question, doc) {
   return topicRules.some(([queryPattern, docPattern]) => queryPattern.test(question) && docPattern.test(text));
 }
 
-// 在 BM25 初检结果上叠加标题、短语、权威级别和紧急安全信号。
-function rerank(question, candidates, topN = 3, riskLevel) {
+// 在 BM25 初检结果上叠加标题、短语、权威级别、三层索引范围和紧急安全信号。
+function rerank(question, candidates, topN = 3, riskLevel, scopeHints = null) {
   const q = String(question || '');
   const phrases = q.match(/[一-龥]{2,}/g) || [];
   // 调用方未传风险时保持原同步规则行为；主问答可传入语义分流结果。
   const questionRisk = riskLevel || assessRisk(question).riskLevel;
+  const preferredCategories = new Set(scopeHints?.preferredCategories || []);
+  const preferredTitles = new Set(scopeHints?.preferredTitles || []);
 
   const rescored = candidates.map((doc) => {
     let boost = 0;
@@ -156,6 +264,12 @@ function rerank(question, candidates, topN = 3, riskLevel) {
     }
     for (const p of phrases) {
       if (p.length >= 2 && doc.content && doc.content.includes(p)) boost += doc.score * 0.2;
+    }
+    if (preferredCategories.has(doc.category)) {
+      boost += doc.score * 0.15;
+    }
+    if (preferredTitles.has(doc.title)) {
+      boost += doc.score * 0.2;
     }
     // BM25 初检中加强权威信号。混合候选已通过“向量仅含权威条目＋BM25 权威配额”
     // 完成来源分层，RRF 阶段不重复按 authority 加权，避免泛相关的高权威条目挤掉双路命中条目。
@@ -197,10 +311,24 @@ const CACHE_TTL = Number.isFinite(configuredCacheTtl) && configuredCacheTtl > 0
   ? configuredCacheTtl
   : 30 * 60 * 1000;
 
+function getCachedIndex() {
+  const now = Date.now();
+  return cache.index && now - cache.loadedAt < CACHE_TTL ? cache.index : null;
+}
+
 function invalidateCache() {
   cache = { index: null, loadedAt: 0 };
   loadingPromise = null;
   vectorService.invalidateVectorCache();
+}
+
+function buildSeedFallbackDocs() {
+  return [...knowledgeSeed, ...journalEvidenceSeed].map((doc, idx) => ({
+    _id: `seed-${idx + 1}`,
+    ...doc,
+    riskLevel: doc.riskLevel || assessRisk(`${doc.title} ${doc.content}`).riskLevel,
+    status: 'published'
+  }));
 }
 
 async function loadIndex() {
@@ -209,7 +337,13 @@ async function loadIndex() {
   if (loadingPromise) return loadingPromise;
 
   loadingPromise = (async () => {
-    const docs = await Knowledge.find({ status: 'published' }).lean();
+    let docs = [];
+    if (mongoose.connection.readyState === 1) {
+      docs = await Knowledge.find({ status: 'published' }).lean();
+    }
+    if (!docs.length) {
+      docs = buildSeedFallbackDocs();
+    }
     const index = buildIndex(docs);
     cache = { index, loadedAt: Date.now() };
     return index;
@@ -241,7 +375,7 @@ function reciprocalRankFusion(keywordDocs, vectorDocs, topK = 20) {
 }
 
 // mode：vector / rag / rag_rerank / hybrid / hybrid_rerank；默认仍沿用现有关键词基线。
-async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN = 3, riskLevel } = {}) {
+async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN = 3, riskLevel, scopeHints = null } = {}) {
   if (mode === 'vector') {
     return vectorService.vectorSearch(question, { topK: Math.max(topK, topN), topN });
   }
@@ -253,9 +387,9 @@ async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN =
   const index = await loadIndex();
   if (!index.N) return [];
 
-  const candidates = bm25Search(index, question, topK);
+  const candidates = bm25Search(index, question, topK, scopeHints);
   if (mode === 'rag') return candidates.slice(0, topN);
-  if (mode === 'rag_rerank') return rerank(question, candidates, topN, riskLevel);
+  if (mode === 'rag_rerank') return rerank(question, candidates, topN, riskLevel, scopeHints);
 
   let vectorDocs;
   try {
@@ -263,7 +397,7 @@ async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN =
   } catch (error) {
     // 嵌入服务未启动时，混合模式明确回退关键词，不让整个问答不可用。
     console.warn('向量召回不可用，本次回退关键词检索:', error.message);
-    return mode === 'hybrid_rerank' ? rerank(question, candidates, topN, riskLevel) : candidates.slice(0, topN);
+    return mode === 'hybrid_rerank' ? rerank(question, candidates, topN, riskLevel, scopeHints) : candidates.slice(0, topN);
   }
   const merged = reciprocalRankFusion(candidates, vectorDocs, topK);
   if (mode === 'hybrid') return merged.slice(0, topN);
@@ -271,7 +405,7 @@ async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN =
   // 轻量规则只重排 RRF 前 10 名，避免将原本已位于最终 Recall@10 范围内的条目
   // 从深层候选中挤出结果；topN 更大时仍保留足够多的候选供调用方使用。
   const rerankCandidates = merged.slice(0, Math.max(topN, 10));
-  return rerank(question, rerankCandidates, topN, riskLevel);
+  return rerank(question, rerankCandidates, topN, riskLevel, scopeHints);
 }
 
 // ---------- 生成侧辅助 ----------
@@ -313,7 +447,10 @@ function toSources(docs) {
 
 module.exports = {
   tokenize,
+  expandSafetyQuery,
   buildIndex,
+  loadIndex,
+  getCachedIndex,
   bm25Search,
   rerank,
   reciprocalRankFusion,

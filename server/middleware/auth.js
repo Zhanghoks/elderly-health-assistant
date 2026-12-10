@@ -1,6 +1,8 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const { JWT_SECRET } = require('../config/jwt');
+const demoStore = require('../services/localDemoStore');
 
 // 从 Authorization header 提取 Token（不支持 query 传参，避免 Token 泄露到日志/浏览器历史）
 const extractToken = (req) => {
@@ -72,7 +74,13 @@ const optionalAuth = (req, res, next) => {
 // 角色实时从数据库读取，角色撤销或账号停用后无需等待旧 Token 过期。
 const requireRole = (...roles) => async (req, res, next) => {
   try {
-    const user = await User.findById(req.user?.userId).select('role isActive');
+    const isDemo = demoStore.isDemoFallbackActive();
+    if (!isDemo && !mongoose.Types.ObjectId.isValid(req.user?.userId)) {
+      return res.status(401).json({ success: false, message: '登录凭证无效，请重新登录', error_code: 'INVALID_TOKEN' });
+    }
+    const user = isDemo
+      ? demoStore.users.find((u) => String(u._id) === String(req.user?.userId))
+      : await User.findById(req.user?.userId).select('role isActive');
     if (!user || !user.isActive) {
       return res.status(401).json({ success: false, message: '用户不存在或已停用', error_code: 'USER_UNAVAILABLE' });
     }

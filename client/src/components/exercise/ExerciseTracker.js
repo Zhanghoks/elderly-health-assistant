@@ -1,27 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Row, Col, Statistic, Tabs, message, Empty, Spin, ConfigProvider } from 'antd';
+import { Card, Row, Col, Statistic, Tabs, message, Empty, Spin } from 'antd';
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import request from '../../api/request';
 import dayjs from 'dayjs';
 import { useAuth } from '../../context/AuthContext';
-import locale from 'antd/locale/zh_CN';
-import 'dayjs/locale/zh-cn';
+import './Exercise.css';
 
 dayjs.locale('zh-cn');
 
 const ExerciseTracker = () => {
   const { user } = useAuth();
-
-  if (!user) {
-    return <div>加载中...</div>;
-  }
   const [stats, setStats] = useState(null);
   const [plans, setPlans] = useState([]);
   const [chartData, setChartData] = useState([]);
   const [activityData, setActivityData] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#FF6B9D', '#C44569', '#FFA502', '#26A69A'];
+  const COLORS = ['#116b5b', '#0b5c7a', '#c47b16', '#4d9078', '#2a7f62', '#8c5a2b', '#417b99', '#6b8f71'];
 
   // 获取统计数据
   const fetchStats = async () => {
@@ -97,55 +92,58 @@ const ExerciseTracker = () => {
   };
 
   useEffect(() => {
+    if (!user) return;
     fetchStats();
     fetchPlans();
-  }, []);
+  }, [user]);
 
-  // AI 运动建议功能已移除，统一由全局 AI 助手提供
+  if (!user) {
+    return <div className="module-loading">加载中...</div>;
+  }
 
   // 计算完成率
   const completionRate = stats ? ((stats.completedPlans || 0) / (stats.totalPlans || 1) * 100).toFixed(0) : 0;
 
   return (
-    <div style={{ padding: '20px' }}>
+    <div className="exercise-tracker">
       <Spin spinning={loading}>
         {/* 统计卡片 */}
-        <Row gutter={16} style={{ marginBottom: '20px' }}>
-          <Col span={6}>
-            <Card>
+        <Row gutter={[16, 16]} style={{ marginBottom: '20px' }}>
+          <Col xs={12} md={6}>
+            <Card className="surface-card">
               <Statistic
                 title="本月计划数"
                 value={stats?.totalPlans || 0}
-                valueStyle={{ color: '#1890ff' }}
+                valueStyle={{ color: '#0b5c7a' }}
               />
             </Card>
           </Col>
-          <Col span={6}>
-            <Card>
+          <Col xs={12} md={6}>
+            <Card className="surface-card">
               <Statistic
                 title="完成数"
                 value={stats?.completedPlans || 0}
-                valueStyle={{ color: '#52c41a' }}
+                valueStyle={{ color: '#116b5b' }}
               />
             </Card>
           </Col>
-          <Col span={6}>
-            <Card>
+          <Col xs={12} md={6}>
+            <Card className="surface-card">
               <Statistic
                 title="总热量消耗"
                 value={stats?.totalCalories || 0}
                 suffix="卡"
-                valueStyle={{ color: '#faad14' }}
+                valueStyle={{ color: '#c47b16' }}
               />
             </Card>
           </Col>
-          <Col span={6}>
-            <Card>
+          <Col xs={12} md={6}>
+            <Card className="surface-card">
               <Statistic
                 title="完成率"
                 value={completionRate}
                 suffix="%"
-                valueStyle={{ color: '#f5222d' }}
+                valueStyle={{ color: '#2b7a5b' }}
               />
             </Card>
           </Col>
@@ -175,10 +173,10 @@ const ExerciseTracker = () => {
                           <Line
                             type="monotone"
                             dataKey="duration"
-                            stroke="#1890ff"
+                            stroke="#0b5c7a"
                             name="运动时长 (分钟)"
-                            strokeWidth={2}
-                            dot={{ fill: '#1890ff', r: 5 }}
+                            strokeWidth={2.5}
+                            dot={{ fill: '#0b5c7a', r: 5 }}
                           />
                         </LineChart>
                       </ResponsiveContainer>
@@ -203,7 +201,7 @@ const ExerciseTracker = () => {
                           <Legend />
                           <Bar
                             dataKey="calories"
-                            fill="#52c41a"
+                            fill="#116b5b"
                             name="热量消耗 (卡)"
                           />
                         </BarChart>

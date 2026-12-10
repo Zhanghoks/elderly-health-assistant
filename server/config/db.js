@@ -6,6 +6,7 @@ const mongoConfig = {
   options: {
     useNewUrlParser: true,
     useUnifiedTopology: true,
+    serverSelectionTimeoutMS: 2500
   }
 };
 

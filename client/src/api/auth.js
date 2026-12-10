@@ -31,8 +31,9 @@ api.interceptors.response.use(
       // Token 已过期或无效，清除本地存储
       localStorage.removeItem('auth_token');
       localStorage.removeItem('auth_user');
-      // 重定向到登录页面
-      window.location.href = '/login';
+      if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error);
   }
@@ -89,6 +90,9 @@ export const login = async (credentials) => {
 export const getCurrentUser = async () => {
   try {
     const response = await api.get('/auth/current');
+    if (response.data.success) {
+      setUser(response.data.data);
+    }
     return response.data;
   } catch (error) {
     throw error;

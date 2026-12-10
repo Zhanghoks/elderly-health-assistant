@@ -1,10 +1,12 @@
-// AI智能助手控制器（RAG 增强版）
+// AI智能助手控制器（三层检索增强：Index → LLM Wiki → RAG）
 const axios = require('axios');
 const http = require('http');
 const https = require('https');
 const Conversation = require('../models/Conversation');
 const deepseekConfig = require('../config/deepseek');
 const ragService = require('../services/ragService');
+const layeredRetrievalService = require('../services/layeredRetrievalService');
+const demoStore = require('../services/localDemoStore');
 const { getSafetyNotice } = require('../services/riskService');
 const { assessRiskWithSemantics } = require('../services/semanticRiskService');
 const { finalizeAnswer } = require('../services/answerSafetyService');
@@ -18,52 +20,73 @@ const deepseekClient = axios.create({
 });
 
 // 支持的回答模式：
+//   layered       - 三层智能级联：Index 路由 → LLM Wiki 研读 → 按需下钻 RAG 核验（默认）
+//   layered_full  - 三层全融合：Index + LLM Wiki + RAG 每次全走
+//   wiki_only     - 仅 Index + LLM Wiki（不下钻第三层 RAG）
 //   llm           - 纯 LLM（不检索知识库）
 //   vector        - 纯 BGE 向量检索
 //   rag           - BM25 关键词初检
-//   rag_rerank    - BM25 + 精排（当前默认，保持稳定）
+//   rag_rerank    - BM25 + 精排
 //   hybrid        - BM25 + 向量 RRF 混合召回
 //   hybrid_rerank - 混合召回 + 精排
-const VALID_MODES = ['llm', 'vector', 'rag', 'rag_rerank', 'hybrid', 'hybrid_rerank'];
-const DEFAULT_MODE = 'rag_rerank';
+const LAYERED_MODES = new Set(['layered', 'layered_full', 'wiki_only']);
+const VALID_MODES = ['layered', 'layered_full', 'wiki_only', 'llm', 'vector', 'rag', 'rag_rerank', 'hybrid', 'hybrid_rerank'];
+const DEFAULT_MODE = 'layered';
 
-// 本地备用回复函数（当 DeepSeek API 不可用时）
-function generateLocalResponse(question) {
+// 基于三层检索结果（Wiki 综述 + RAG 原文）生成有据可查的本地结构化答复（无线上 LLM Key 或超时时启用）
+function generateLocalResponse(question, retrievalContext = {}) {
+  const { wikiPages = [], knowledgeDocs = [] } = retrievalContext;
+
+  if (wikiPages.length > 0) {
+    const primary = wikiPages[0];
+    const steps = (primary.actions || []).slice(0, 3);
+    const warnings = (primary.warnings || []).slice(0, 1);
+    const lines = [
+      `结论：${primary.summary}`,
+      ''
+    ];
+    if (steps.length) {
+      lines.push('日常做法：');
+      steps.forEach((step, idx) => lines.push(`${idx + 1}. ${step}`));
+    }
+    if (warnings.length) {
+      lines.push('');
+      lines.push(`注意：${warnings[0]}`);
+    }
+    if (primary.seekDoctor) {
+      lines.push('');
+      lines.push(`何时就医：${primary.seekDoctor}`);
+    }
+    return lines.join('\n');
+  }
+
+  if (knowledgeDocs.length > 0) {
+    const topDoc = knowledgeDocs[0];
+    const sentences = String(topDoc.content || '')
+      .split(/(?<=[。；])/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const conclusion = sentences[0] || topDoc.content;
+    const steps = sentences.slice(1, 4);
+    const lines = [`结论：${conclusion}`];
+    if (steps.length) {
+      lines.push('');
+      steps.forEach((step, idx) => lines.push(`${idx + 1}. ${step}`));
+    }
+    lines.push('');
+    lines.push('如症状持续或出现明显不适，请及时前往医院就诊。');
+    return lines.join('\n');
+  }
+
   const q = question.toLowerCase();
-
-  // 关键词匹配
   if (q.includes('高血压') || q.includes('血压')) {
-    return '关于高血压的建议：\n\n1. 饮食方面：减少食盐摄入，多吃新鲜蔬菜水果\n2. 运动方面：每天适度散步30分钟\n3. 用药方面：请严格遵医嘱服药，定期监测血压\n\n⚠️ 建议您咨询专业医生获取个性化方案。';
+    return '关于高血压的建议：\n\n1. 饮食方面：减少食盐摄入（每日 ≤5 克），多吃新鲜蔬菜水果\n2. 运动方面：每天适度散步 30 分钟，血压过高时暂缓\n3. 用药方面：请严格遵医嘱规律服药，不可自行停药或减量\n\n何时就医：血压反复超过 140/90mmHg 或伴明显头晕胸痛请及时就医。';
   }
-
   if (q.includes('糖尿病') || q.includes('血糖')) {
-    return '关于糖尿病的建议：\n\n1. 饮食控制：选择低升糖指数食物，控制碳水化合物摄入\n2. 适度运动：每周运动5次，每次30分钟\n3. 监测血糖：定期检测空腹和餐后血糖\n\n⚠️ 请在医生指导下管理糖尿病。';
+    return '关于糖尿病的建议：\n\n1. 饮食控制：选择低升糖指数食物，控制精细碳水化合物\n2. 适度运动：每周中等强度运动约 150 分钟，避免空腹运动\n3. 监测血糖：定期监测空腹和餐后血糖，警惕心慌手抖等低血糖表现\n\n何时就医：血糖波动明显或出现低血糖昏迷征兆请及时就医。';
   }
 
-  if (q.includes('运动') || q.includes('锻炼')) {
-    return '适合老年人的运动建议：\n\n1. 散步：每天散步30-45分钟，有助于心血管健康\n2. 太极拳：提高平衡能力，缓解关节疼痛\n3. 游泳：低冲击性运动，适合关节不好的老人\n\n⚠️ 运动前请咨询医生，根据自身情况调整。';
-  }
-
-  if (q.includes('饮食') || q.includes('吃') || q.includes('营养')) {
-    return '老年人饮食建议：\n\n1. 均衡饮食：每天摄入多种蔬菜水果\n2. 优质蛋白：鱼、肉、蛋、豆类轮流吃\n3. 补充钙质：多吃乳制品，预防骨质疏松\n4. 多喝水：每天饮水1500-2000ml\n\n⚠️ 具体饮食计划请咨询营养师。';
-  }
-
-  if (q.includes('用药') || q.includes('药物')) {
-    return '用药安全建议：\n\n1. 遵医嘱：严格按照医生开具的剂量和时间服药\n2. 不自行停药：即使症状好转也不可擅自停药\n3. 注意相互作用：告知医生所有在服药物\n4. 定期复诊：及时反馈用药效果和不良反应\n\n⚠️ 如有不适请立即就医。';
-  }
-
-  // 默认回复
-  return `您好！我是您的健康助手。
-
-关于您的问题“${question}”，我建议：
-
-1. 咨询专业医生获取个性化建议
-2. 保持良好的生活习惯（规律作息、均衡饮食、适度运动）
-3. 定期体检，关注身体变化
-
-⚠️ 此建议仅供参考，具体问题请咨询专业医疗人员。
-
-（注：AI 服务暂时不可用，以上为本地备用回复）`;
+  return `您好！关于您咨询的“${question}”，建议：\n\n1. 保持规律作息、清淡均衡饮食与力所能及的日常活动\n2. 如涉及具体用药或慢性病调整，请咨询主治医生或药师\n3. 定期监测血压、血糖并做好记录\n\n如出现明显不适或症状加重，请及时前往医院就诊。`;
 }
 
 // 系统提示词 - 针对老年人健康助手定制
@@ -90,14 +113,59 @@ const SYSTEM_PROMPT = `你是一位专业的老年人健康助手，具备以下
 // 导出供评估脚本复用，保证实验与线上提示词一致
 exports.SYSTEM_PROMPT = SYSTEM_PROMPT;
 
-// 检索知识库（数据库不可用时静默降级为空数组，不影响主流程）
+// 检索知识库（支持三层检索增强与传统 RAG 模式的无缝兼容）
 async function safeRetrieve(question, mode, riskLevel) {
-  if (mode === 'llm') return [];
+  if (mode === 'llm') {
+    return {
+      knowledgeDocs: [],
+      wikiPages: [],
+      ragDocs: [],
+      retrievalTrace: {
+        architecture: 'llm-direct',
+        mode: 'llm',
+        totalRetrievalMs: 0,
+        layer1Index: { status: 'skipped', reason: '纯大模型模式，跳过本地索引与知识库检索', hits: [] },
+        layer2Wiki: { status: 'skipped', escalatedToRag: false, cascadeReason: '纯大模型模式', pages: [] },
+        layer3Rag: { status: 'skipped', reason: '纯大模型模式', hits: [] }
+      }
+    };
+  }
   try {
-    return await ragService.retrieveFromDB(question, mode, { riskLevel });
+    if (LAYERED_MODES.has(mode)) {
+      return await layeredRetrievalService.retrieveLayered(question, { mode, riskLevel, topN: 3 });
+    }
+    const startedAt = performance.now();
+    const docs = await ragService.retrieveFromDB(question, mode, { riskLevel });
+    const ms = Math.round((performance.now() - startedAt) * 10) / 10;
+    return {
+      knowledgeDocs: docs,
+      wikiPages: [],
+      ragDocs: docs,
+      retrievalTrace: {
+        architecture: 'classic-rag',
+        mode,
+        totalRetrievalMs: ms,
+        layer1Index: { status: 'skipped', reason: `经典模式（${mode}）直接进入单层检索`, hits: [] },
+        layer2Wiki: { status: 'skipped', escalatedToRag: true, cascadeReason: `经典模式（${mode}）`, pages: [] },
+        layer3Rag: {
+          status: docs.length ? 'executed' : 'empty',
+          durationMs: ms,
+          engine: mode,
+          reason: `使用经典 ${mode} 检索引擎`,
+          hits: docs.map((d) => ({
+            id: String(d._id || ''),
+            title: d.title,
+            category: d.category,
+            source: d.source,
+            riskLevel: d.riskLevel,
+            score: Math.round((d.rerankScore ?? d.score ?? 0) * 100) / 100
+          }))
+        }
+      }
+    };
   } catch (error) {
     console.warn('知识库检索失败，本次按纯 LLM 模式回答:', error.message);
-    return [];
+    return { knowledgeDocs: [], wikiPages: [], ragDocs: [], retrievalTrace: null };
   }
 }
 
@@ -109,13 +177,31 @@ exports.askQuestion = async (req, res) => {
     const { question, conversationId } = req.body;
     const userId = req.user.userId;
     const mode = VALID_MODES.includes(req.body.mode) ? req.body.mode : DEFAULT_MODE;
+    const useDemo = demoStore.isDemoFallbackActive();
 
     if (!question || !question.trim()) {
       return res.status(400).json({ success: false, message: '问题不能为空', error_code: 'MISSING_QUESTION' });
     }
 
     let conversation;
-    if (conversationId) {
+    if (useDemo) {
+      if (conversationId) {
+        conversation = demoStore.conversations.find((c) => String(c._id) === String(conversationId) && String(c.userId) === String(userId));
+        if (!conversation) {
+          return res.status(404).json({ success: false, message: '对话不存在', error_code: 'CONVERSATION_NOT_FOUND' });
+        }
+      } else {
+        conversation = {
+          _id: demoStore.nextId('conv'),
+          userId,
+          title: question.substring(0, 30) + (question.length > 30 ? '...' : ''),
+          messages: [],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+        demoStore.conversations.unshift(conversation);
+      }
+    } else if (conversationId) {
       conversation = await Conversation.findOne({ _id: conversationId, userId });
       if (!conversation) {
         return res.status(404).json({ success: false, message: '对话不存在', error_code: 'CONVERSATION_NOT_FOUND' });
@@ -146,8 +232,16 @@ exports.askQuestion = async (req, res) => {
     const questionRisk = riskAssessment.riskLevel;
 
     stageStartedAt = performance.now();
-    const knowledgeDocs = localOnly ? [] : await safeRetrieve(question, mode, questionRisk);
-    const systemPrompt = localOnly ? null : ragService.buildAugmentedPrompt(SYSTEM_PROMPT, knowledgeDocs);
+    const retrievalResult = localOnly
+      ? { knowledgeDocs: [], wikiPages: [], ragDocs: [], retrievalTrace: null }
+      : await safeRetrieve(question, mode, questionRisk);
+    const knowledgeDocs = retrievalResult.knowledgeDocs || [];
+    const retrievalTrace = retrievalResult.retrievalTrace || null;
+    const systemPrompt = localOnly
+      ? null
+      : LAYERED_MODES.has(mode)
+        ? layeredRetrievalService.buildLayeredPrompt(SYSTEM_PROMPT, retrievalResult)
+        : ragService.buildAugmentedPrompt(SYSTEM_PROMPT, knowledgeDocs);
     timing.retrievalMs = performance.now() - stageStartedAt;
 
     stageStartedAt = performance.now();
@@ -177,9 +271,11 @@ exports.askQuestion = async (req, res) => {
       } catch (apiError) {
         generation.provider = 'local_fallback';
         generation.model = null;
-        console.warn('DeepSeek API 调用失败，使用本地备用回复:', apiError.message,
-          apiError.response ? `(HTTP ${apiError.response.status})` : '');
-        aiAnswer = generateLocalResponse(question);
+        if (deepseekConfig.apiKey) {
+          console.warn('DeepSeek API 调用失败，使用三层检索本地有据回复:', apiError.message,
+            apiError.response ? `(HTTP ${apiError.response.status})` : '');
+        }
+        aiAnswer = generateLocalResponse(question, retrievalResult);
       }
     }
     timing.generationMs = performance.now() - stageStartedAt;
@@ -191,7 +287,7 @@ exports.askQuestion = async (req, res) => {
       check: {
         status: 'passed', issues: [], reviewStage: 'pre-delivery', deliveryAction: 'released',
         originalAnswerWithheld: false, finalAnswerOnly: true, citationStatus: 'not-applicable',
-        verifiedSourceCount: 0, medicalFactStatus: 'not-applicable', readability: { status: 'concise' }
+        verifiedSourceCount: 0, medicalFactStatus: 'not-clinically-verified', readability: { status: 'concise' }
       }
     } : finalizeAnswer({
       answer: aiAnswer, riskAssessment, knowledgeDocs, safetyNotice: getSafetyNotice(questionRisk)
@@ -203,9 +299,13 @@ exports.askQuestion = async (req, res) => {
     stageStartedAt = performance.now();
     conversation.messages.push({
       role: 'assistant', content: aiAnswer, sources, answerCheck: reviewedAnswer.check,
-      riskLevel: questionRisk, timestamp: new Date()
+      riskLevel: questionRisk, retrievalTrace, timestamp: new Date()
     });
-    await conversation.save();
+    if (useDemo) {
+      conversation.updatedAt = new Date();
+    } else {
+      await conversation.save();
+    }
     timing.persistenceMs = performance.now() - stageStartedAt;
     timing.serverTotalMs = performance.now() - requestStartedAt;
     const roundedTiming = Object.fromEntries(Object.entries(timing).map(([key, value]) => [key, Math.round(value * 10) / 10]));
@@ -231,6 +331,7 @@ exports.askQuestion = async (req, res) => {
         },
         answerCheck: reviewedAnswer.check,
         sources,
+        retrievalTrace,
         timing: roundedTiming,
         timestamp: new Date()
       }
@@ -250,6 +351,30 @@ exports.getConversations = async (req, res) => {
     const userId = req.user.userId;
     const { page = 1, limit = 20 } = req.query;
 
+    if (demoStore.isDemoFallbackActive()) {
+      const list = demoStore.conversations
+        .filter((c) => String(c.userId) === String(userId))
+        .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+      const p = Math.max(1, parseInt(page, 10) || 1);
+      const l = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
+      const slice = list.slice((p - 1) * l, p * l).map((conv) => {
+        const lastMsg = conv.messages[conv.messages.length - 1];
+        return {
+          _id: conv._id,
+          title: conv.title,
+          messageCount: conv.messages.length,
+          lastMessage: lastMsg ? `${lastMsg.content.substring(0, 50)}...` : '',
+          createdAt: conv.createdAt,
+          updatedAt: conv.updatedAt
+        };
+      });
+      return res.status(200).json({
+        success: true,
+        message: '获取对话列表成功',
+        data: { conversations: slice, pagination: { page: p, limit: l, total: list.length } }
+      });
+    }
+
     const conversations = await Conversation.find({ userId })
       .sort({ updatedAt: -1 })
       .skip((page - 1) * limit)
@@ -257,7 +382,6 @@ exports.getConversations = async (req, res) => {
       .select('title messages createdAt updatedAt')
       .lean();
 
-    // 为每个对话添加消息数量和最后一条消息
     const conversationsWithInfo = conversations.map(conv => {
       const lastMsg = conv.messages[conv.messages.length - 1];
       return {
@@ -301,6 +425,14 @@ exports.getConversation = async (req, res) => {
     const { id } = req.params;
     const userId = req.user.userId;
 
+    if (demoStore.isDemoFallbackActive()) {
+      const conversation = demoStore.conversations.find((c) => String(c._id) === String(id) && String(c.userId) === String(userId));
+      if (!conversation) {
+        return res.status(404).json({ success: false, message: '对话不存在', error_code: 'CONVERSATION_NOT_FOUND' });
+      }
+      return res.status(200).json({ success: true, message: '获取对话详情成功', data: conversation });
+    }
+
     const conversation = await Conversation.findOne({ _id: id, userId });
 
     if (!conversation) {
@@ -332,6 +464,15 @@ exports.deleteConversation = async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user.userId;
+
+    if (demoStore.isDemoFallbackActive()) {
+      const idx = demoStore.conversations.findIndex((c) => String(c._id) === String(id) && String(c.userId) === String(userId));
+      if (idx < 0) {
+        return res.status(404).json({ success: false, message: '对话不存在', error_code: 'CONVERSATION_NOT_FOUND' });
+      }
+      demoStore.conversations.splice(idx, 1);
+      return res.status(200).json({ success: true, message: '删除对话成功' });
+    }
 
     const conversation = await Conversation.findOne({ _id: id, userId });
 

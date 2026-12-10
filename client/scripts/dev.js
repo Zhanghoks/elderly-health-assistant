@@ -1,13 +1,18 @@
 const fs = require('fs');
+const http = require('http');
 const net = require('net');
 const path = require('path');
 const { spawn } = require('child_process');
 
+const os = require('os');
 const clientDir = path.resolve(__dirname, '..');
 const projectDir = path.resolve(clientDir, '..');
 const serverDir = path.join(projectDir, 'server');
 const mongoDir = path.resolve(projectDir, '../mongodb');
-const mongoExe = path.join(mongoDir, 'mongodb-win32-x86_64-windows-8.2.0/bin/mongod.exe');
+const winMongoExe = path.join(mongoDir, 'mongodb-win32-x86_64-windows-8.2.0/bin/mongod.exe');
+const localMacMongoBin = path.join(os.homedir(), '.local/mongodb/bin/mongod');
+const localMacMongoConf = path.join(os.homedir(), '.local/mongodb/mongod.conf');
+const localMacMongoData = path.join(os.homedir(), '.local/mongodb/data');
 const mongoDataDir = path.join(mongoDir, 'data');
 const ownedChildren = new Set();
 let shuttingDown = false;
@@ -22,8 +27,12 @@ function readOption(name, fallback) {
 
 const frontendPort = Number(readOption('port', '3000'));
 const frontendHost = readOption('host', '0.0.0.0');
+const backendPort = Number(readOption('api-port', process.env.BACKEND_PORT || '5001'));
 if (!Number.isInteger(frontendPort) || frontendPort < 1 || frontendPort > 65535) {
   throw new Error(`无效的前端端口：${frontendPort}`);
+}
+if (!Number.isInteger(backendPort) || backendPort < 1 || backendPort > 65535) {
+  throw new Error(`无效的后端端口：${backendPort}`);
 }
 
 function isPortInUse(port) {
@@ -39,6 +48,38 @@ function isPortInUse(port) {
     socket.once('timeout', () => finish(false));
     socket.once('error', () => finish(false));
   });
+}
+
+function checkKangbanHealth(port) {
+  return new Promise((resolve) => {
+    const req = http.get(
+      { host: '127.0.0.1', port, path: '/api/health', timeout: 1500 },
+      (res) => {
+        let raw = '';
+        res.on('data', (chunk) => { raw += chunk; });
+        res.on('end', () => {
+          try {
+            const parsed = JSON.parse(raw);
+            resolve(res.statusCode === 200 && parsed?.success === true && parsed?.data?.status === 'ok');
+          } catch (e) {
+            resolve(false);
+          }
+        });
+      }
+    );
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+    req.on('error', () => resolve(false));
+  });
+}
+
+async function waitForBackend(port, timeout = 30000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    if (await checkKangbanHealth(port)) return;
+    if (shuttingDown) throw new Error('后端启动已中止');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+  throw new Error(`后端在 ${timeout / 1000} 秒内未能通过 /api/health 就绪检查`);
 }
 
 async function waitForPort(port, label, timeout = 30000) {
@@ -109,38 +150,48 @@ function launch(command, args, options, label) {
 
 async function main() {
   if (!fs.existsSync(serverDir)) throw new Error(`找不到后端目录：${serverDir}`);
-  if (!fs.existsSync(mongoExe)) throw new Error(`找不到 MongoDB：${mongoExe}`);
   if (await isPortInUse(frontendPort)) {
-    throw new Error(`前端端口 ${frontendPort} 已被占用，请关闭占用程序或更换端口`);
+    throw new Error(`前端端口 ${frontendPort} 已被占用，请关闭占用程序或使用 --port 更换端口`);
   }
-  fs.mkdirSync(mongoDataDir, { recursive: true });
 
   if (await isPortInUse(27017)) {
     console.log('[数据库] 检测到 27017 端口已有 MongoDB，将复用且不会关闭它。');
-  } else {
+  } else if (fs.existsSync(localMacMongoBin) && fs.existsSync(localMacMongoConf)) {
+    fs.mkdirSync(localMacMongoData, { recursive: true });
+    console.log('[数据库] 正在启动本机 MongoDB (~/.local/mongodb)…');
+    launch(localMacMongoBin, ['--config', localMacMongoConf], { cwd: path.dirname(localMacMongoConf) }, '数据库');
+    await waitForPort(27017, 'MongoDB', 45000);
+  } else if (fs.existsSync(winMongoExe)) {
+    fs.mkdirSync(mongoDataDir, { recursive: true });
     console.log('[数据库] 正在启动项目内的 MongoDB…');
-    launch(mongoExe, [
+    launch(winMongoExe, [
       '--dbpath', mongoDataDir,
       '--bind_ip', '127.0.0.1',
       '--port', '27017',
     ], { cwd: mongoDir }, '数据库');
     await waitForPort(27017, 'MongoDB', 45000);
+  } else {
+    console.log('[数据库] 本机未检测到运行中的 MongoDB，后端将自动以本地演示模式 + 三层知识库启动。');
   }
 
-  if (await isPortInUse(5000)) {
-    console.log('[后端] 检测到 5000 端口已有服务，将复用且不会关闭它。');
+  if (await isPortInUse(backendPort)) {
+    const isKangban = await checkKangbanHealth(backendPort);
+    if (!isKangban) {
+      throw new Error(`后端端口 ${backendPort} 已被其他程序占用，请使用 --api-port 更换端口（如 --api-port 5002）`);
+    }
+    console.log(`[后端] 检测到 ${backendPort} 端口已有康伴后端服务，将复用且不会关闭它。`);
   } else {
-    console.log('[后端] 正在启动 API 服务（端口 5000）…');
+    console.log(`[后端] 正在启动 API 服务（端口 ${backendPort}）…`);
     launch(process.execPath, ['server.js'], {
       cwd: serverDir,
       env: {
         ...process.env,
-        PORT: '5000',
+        PORT: String(backendPort),
         NODE_ENV: 'development',
         CORS_ORIGIN: `http://localhost:${frontendPort},http://127.0.0.1:${frontendPort}`,
       },
     }, '后端');
-    await waitForPort(5000, '后端');
+    await waitForBackend(backendPort);
   }
 
   console.log(`[前端] 正在启动康伴（端口 ${frontendPort}）…`);
@@ -151,13 +202,14 @@ async function main() {
       HOST: frontendHost,
       PORT: String(frontendPort),
       BROWSER: 'none',
-      REACT_APP_API_URL: 'http://localhost:5000',
+      REACT_APP_API_URL: `http://localhost:${backendPort}`,
       DANGEROUSLY_DISABLE_HOST_CHECK: 'true',
     },
   }, '前端');
 
   console.log(`\n康伴预览地址：http://localhost:${frontendPort}/`);
-  console.log('关闭此前端进程时，本次启动的后端和数据库也会一起关闭。\n');
+  console.log(`后端 API 地址：http://localhost:${backendPort}/`);
+  console.log('关闭此前端进程时，本次启动的后端也会一起关闭。\n');
 }
 
 process.once('SIGINT', () => shutdown(0));

@@ -4,6 +4,7 @@ const medicationController = require('../controllers/medicationController');
 const { auth } = require('../middleware/auth');
 
 // 公共药物科普查询，不读取或保存任何个人健康记录，游客也可使用
+router.get('/drugs', medicationController.getDrugCatalog);
 router.get('/drug-info', medicationController.getDrugInfo);
 
 // 个人提醒与用药记录都需要认证

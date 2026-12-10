@@ -21,6 +21,18 @@ export const AuthProvider = ({ children }) => {
           setUser(storedUser);
           setIsAuthenticated(true);
           window.sessionStorage.removeItem(GUEST_KEY);
+          try {
+            const fresh = await authAPI.getCurrentUser();
+            if (fresh?.success && fresh.data) {
+              setUser(fresh.data);
+            }
+          } catch (syncErr) {
+            if (syncErr?.response?.status === 401) {
+              clearAuth();
+              setUser(null);
+              setIsAuthenticated(false);
+            }
+          }
         } else if (window.sessionStorage.getItem(GUEST_KEY) === 'true') {
           setIsGuest(true);
         }

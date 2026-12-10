@@ -43,7 +43,7 @@ export default function KnowledgeGovernance() {
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ status: 'draft', reviewStatus: undefined });
+  const [filters, setFilters] = useState({ status: 'draft', reviewStatus: undefined, sourceType: undefined, q: '' });
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState(null);
   const [comment, setComment] = useState('');
@@ -63,7 +63,14 @@ export default function KnowledgeGovernance() {
   const loadItems = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await request.get('/api/knowledge', { params: { ...filters, page, limit: 30 } });
+      const response = await request.get('/api/knowledge', {
+        params: {
+          ...filters,
+          q: filters.q?.trim() || undefined,
+          page,
+          limit: 30
+        }
+      });
       if (response.data.success) {
         setItems(response.data.data.items);
         setTotal(response.data.data.pagination.total);
@@ -186,6 +193,18 @@ export default function KnowledgeGovernance() {
           <Select aria-label="按审核状态筛选" allowClear placeholder="全部审核状态" value={filters.reviewStatus}
             onChange={(reviewStatus) => { setPage(1); setFilters((old) => ({ ...old, reviewStatus })); }}
             options={['unreviewed', 'pending_second_review', 'approved', 'rejected'].map((value) => ({ value, label: STATUS[value][0] }))} />
+          <Select aria-label="按来源类型筛选" allowClear placeholder="全部来源" value={filters.sourceType}
+            onChange={(sourceType) => { setPage(1); setFilters((old) => ({ ...old, sourceType })); }}
+            options={[
+              { value: 'guideline', label: '权威指南与顶刊' },
+              { value: 'official', label: '官方机构' },
+              { value: 'dataset', label: '外部数据集（Zenodo/GitHub）' },
+              { value: 'drug', label: '药品库' },
+              { value: 'custom', label: '自定义' }
+            ]} />
+          <Input allowClear placeholder="搜索标题、来源或标签…" style={{ width: 220 }} value={filters.q}
+            onChange={(e) => { setPage(1); setFilters((old) => ({ ...old, q: e.target.value })); }}
+            aria-label="按关键词筛选知识" />
           <Button icon={<ReloadOutlined />} onClick={refresh}>刷新</Button>
         </div>
         {canEdit && <Button type="primary" icon={<FileAddOutlined />} onClick={() => openEditor()}>新增知识草稿</Button>}

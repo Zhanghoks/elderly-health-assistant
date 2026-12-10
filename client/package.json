@@ -30,7 +30,7 @@
     "recharts": "^2.15.4",
     "three": "^0.182.0"
   },
-  "proxy": "http://localhost:5000",
+  "proxy": "http://localhost:5001",
   "homepage": "./",
   "browserslist": {
     "production": [

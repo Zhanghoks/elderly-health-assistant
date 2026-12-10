@@ -5,8 +5,8 @@
   "lang": "zh-CN",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f4f7f4",
-  "theme_color": "#116b5b",
+  "background_color": "#f6f3ec",
+  "theme_color": "#1b5e4f",
   "icons": [
     { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

@@ -1,4 +1,5 @@
 const ExercisePlan = require('../models/ExercisePlan');
+const demoStore = require('../services/localDemoStore');
 
 // 创建运动计划
 exports.createPlan = async (req, res) => {
@@ -29,6 +30,25 @@ exports.createPlan = async (req, res) => {
     const intensityMap = { '低': 4, '中': 6, '高': 8 };
     const dur = parseInt(duration);
     const caloriesBurned = Math.round(dur * (intensityMap[intensity] || 6));
+
+    if (demoStore.isDemoFallbackActive()) {
+      const item = {
+        _id: demoStore.nextId('ex'),
+        userId,
+        planDate: dateObj,
+        activityType,
+        duration: dur,
+        distance: distance ? parseFloat(distance) : 0,
+        intensity: intensity || '中',
+        caloriesBurned,
+        completed: false,
+        notes: notes || '',
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+      demoStore.exercisePlans.unshift(item);
+      return res.status(201).json({ success: true, message: '运动计划创建成功', data: item });
+    }
 
     const plan = new ExercisePlan({
       userId,
@@ -63,6 +83,22 @@ exports.getPlans = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const userId = req.user.userId;
+
+    if (demoStore.isDemoFallbackActive()) {
+      let list = demoStore.exercisePlans.filter((p) => String(p.userId) === String(userId));
+      if (startDate && endDate) {
+        const s = new Date(startDate).getTime();
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        const e = end.getTime();
+        list = list.filter((p) => {
+          const t = new Date(p.planDate).getTime();
+          return t >= s && t <= e;
+        });
+      }
+      list.sort((a, b) => new Date(b.planDate) - new Date(a.planDate));
+      return res.status(200).json({ success: true, message: '获取运动计划成功', data: list });
+    }
 
     let query = { userId: userId };
     if (startDate && endDate) {
@@ -106,6 +142,31 @@ exports.updatePlan = async (req, res) => {
       });
     }
 
+    const intensityMap = { '低': 4, '中': 6, '高': 8 };
+
+    if (demoStore.isDemoFallbackActive()) {
+      const idx = demoStore.exercisePlans.findIndex((p) => String(p._id) === String(id));
+      if (idx < 0) return res.status(404).json({ success: false, message: '运动计划不存在', error_code: 'PLAN_NOT_FOUND' });
+      const plan = demoStore.exercisePlans[idx];
+      if (String(plan.userId) !== String(userId)) {
+        return res.status(403).json({ success: false, message: '无权限修改其他用户的运动计划', error_code: 'PERMISSION_DENIED' });
+      }
+      const nextDuration = duration ? parseInt(duration) : plan.duration;
+      const nextIntensity = intensity || plan.intensity;
+      demoStore.exercisePlans[idx] = {
+        ...plan,
+        ...(activityType !== undefined ? { activityType } : {}),
+        ...(duration !== undefined ? { duration: nextDuration } : {}),
+        ...(distance !== undefined ? { distance: parseFloat(distance) } : {}),
+        ...(intensity !== undefined ? { intensity: nextIntensity } : {}),
+        ...(completed !== undefined ? { completed } : {}),
+        ...(notes !== undefined ? { notes } : {}),
+        caloriesBurned: Math.round(nextDuration * (intensityMap[nextIntensity] || 6)),
+        updatedAt: new Date()
+      };
+      return res.status(200).json({ success: true, message: '运动计划更新成功', data: demoStore.exercisePlans[idx] });
+    }
+
     // 首先检查该计划是否属于当前用户
     const plan = await ExercisePlan.findById(id);
     if (!plan) {
@@ -125,8 +186,6 @@ exports.updatePlan = async (req, res) => {
       });
     }
 
-    // 重新计算热量
-    const intensityMap = { '低': 4, '中': 6, '高': 8 };
     const updatedData = {
       activityType,
       duration: duration ? parseInt(duration) : undefined,
@@ -177,6 +236,16 @@ exports.deletePlan = async (req, res) => {
       });
     }
 
+    if (demoStore.isDemoFallbackActive()) {
+      const idx = demoStore.exercisePlans.findIndex((p) => String(p._id) === String(id));
+      if (idx < 0) return res.status(404).json({ success: false, message: '运动计划不存在', error_code: 'PLAN_NOT_FOUND' });
+      if (String(demoStore.exercisePlans[idx].userId) !== String(userId)) {
+        return res.status(403).json({ success: false, message: '无权限删除其他用户的运动计划', error_code: 'PERMISSION_DENIED' });
+      }
+      demoStore.exercisePlans.splice(idx, 1);
+      return res.status(200).json({ success: true, message: '运动计划删除成功' });
+    }
+
     const plan = await ExercisePlan.findById(id);
     if (!plan) {
       return res.status(404).json({
@@ -216,17 +285,32 @@ exports.getExerciseStats = async (req, res) => {
     const { startDate, endDate } = req.query;
     const userId = req.user.userId; // 从认证中间件获取 userId
 
-    let query = { userId: userId };
-    if (startDate && endDate) {
-      const end = new Date(endDate);
-      end.setHours(23, 59, 59, 999);
-      query.planDate = {
-        $gte: new Date(startDate),
-        $lte: end
-      };
-    }
+    let plans;
+    if (demoStore.isDemoFallbackActive()) {
+      plans = demoStore.exercisePlans.filter((p) => String(p.userId) === String(userId));
+      if (startDate && endDate) {
+        const s = new Date(startDate).getTime();
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        const e = end.getTime();
+        plans = plans.filter((p) => {
+          const t = new Date(p.planDate).getTime();
+          return t >= s && t <= e;
+        });
+      }
+    } else {
+      let query = { userId: userId };
+      if (startDate && endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        query.planDate = {
+          $gte: new Date(startDate),
+          $lte: end
+        };
+      }
 
-    const plans = await ExercisePlan.find(query).maxTimeMS(5000);
+      plans = await ExercisePlan.find(query).maxTimeMS(5000);
+    }
 
     // 计算统计数据
     const totalPlans = plans.length;

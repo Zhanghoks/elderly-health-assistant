@@ -14,25 +14,18 @@ import {
   Row,
   Col,
   Divider,
-  Statistic,
-  ConfigProvider
+  Statistic
 } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { AppleOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import request from '../../api/request';
 import dayjs from 'dayjs';
 import { useAuth } from '../../context/AuthContext';
-import locale from 'antd/locale/zh_CN';
-import 'dayjs/locale/zh-cn';
+import './Diet.css';
 
 dayjs.locale('zh-cn');
 
-const DietPlan = () => {
+const DietPlan = ({ embedded = false }) => {
   const { user } = useAuth();
-
-  if (!user) {
-    return <div>加载中...</div>;
-  }
-
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(false);
   const [form] = Form.useForm();
@@ -239,18 +232,38 @@ const DietPlan = () => {
     );
   };
 
+  if (!user) {
+    return <div className="module-loading">加载中...</div>;
+  }
+
   return (
     <div className="diet-plan">
+      {!embedded && (
+        <header className="module-header">
+          <div className="module-header__main">
+            <span className="module-header__kicker"><AppleOutlined /> 饮食管理</span>
+            <h2>每日三餐，吃得均衡又安心</h2>
+            <p>记录每天的早中晚三餐与加餐营养，配合热量统计与 AI 饮食建议，养成清淡规律的老年膳食习惯。</p>
+          </div>
+          <div className="module-header__actions">
+            <Button type="primary" size="large" icon={<PlusOutlined />} onClick={handleAddNew}>新增饮食计划</Button>
+          </div>
+        </header>
+      )}
+      {embedded && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={handleAddNew}>新增饮食计划</Button>
+        </div>
+      )}
       <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}
         items={[
           {
             key: '1',
-            label: '饮食计划管理',
+            label: '饮食计划列表',
             children: (
               <Space direction="vertical" style={{ width: '100%' }} size="large">
-                <Button type="primary" icon={<PlusOutlined />} onClick={handleAddNew}>新增计划</Button>
                 <Table
                   columns={columns}
                   dataSource={plans}
@@ -264,13 +277,13 @@ const DietPlan = () => {
           },
           {
             key: '2',
-            label: '营养统计',
+            label: '营养均值汇总',
             children: stats ? (
               <Row gutter={[16, 16]}>
-                <Col xs={24} sm={12} lg={6}><Card><Statistic title="总热量" value={stats.totalCalories || 0} suffix="kcal" /></Card></Col>
-                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均蛋白质" value={(stats.avgProtein || 0).toFixed(2)} suffix="g" /></Card></Col>
-                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均脂肪" value={(stats.avgFat || 0).toFixed(2)} suffix="g" /></Card></Col>
-                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均碳水" value={(stats.avgCarbs || 0).toFixed(2)} suffix="g" /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card><Statistic title="总热量" value={stats.totalCalories || 0} suffix="kcal" valueStyle={{ color: '#1b5e4f' }} /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均蛋白质" value={(stats.avgProtein || 0).toFixed(1)} suffix="g" valueStyle={{ color: '#135d7c' }} /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均脂肪" value={(stats.avgFat || 0).toFixed(1)} suffix="g" valueStyle={{ color: '#d97b34' }} /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card><Statistic title="平均碳水" value={(stats.avgCarbs || 0).toFixed(1)} suffix="g" valueStyle={{ color: '#2d6a4f' }} /></Card></Col>
               </Row>
             ) : <p>加载统计数据中...</p>
           }

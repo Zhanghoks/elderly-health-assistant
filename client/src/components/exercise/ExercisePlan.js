@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Form, Input, Modal, Select, DatePicker, InputNumber, Card, Row, Col, Statistic, message, Tabs, Space, ConfigProvider } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { Table, Button, Form, Input, Modal, Select, DatePicker, InputNumber, Card, Row, Col, Statistic, message, Tabs, Space, Tag } from 'antd';
+import { DeleteOutlined, EditOutlined, HeartOutlined, PlusOutlined } from '@ant-design/icons';
 import request from '../../api/request';
 import dayjs from 'dayjs';
 import { useAuth } from '../../context/AuthContext';
-import locale from 'antd/locale/zh_CN';
-import 'dayjs/locale/zh-cn';
+import './Exercise.css';
 
 dayjs.locale('zh-cn');
 
-const ExercisePlan = () => {
+const ExercisePlan = ({ embedded = false }) => {
   const { user } = useAuth(); // 从认证上下文获取当前用户
   const [plans, setPlans] = useState([]);
   const [stats, setStats] = useState({
@@ -276,94 +275,71 @@ const ExercisePlan = () => {
   ];
 
   return (
-    <div style={{ padding: '20px' }}>
+    <div className="exercise-plan">
+      {!embedded && (
+        <header className="module-header">
+          <div className="module-header__main">
+            <span className="module-header__kicker"><HeartOutlined /> 运动指导</span>
+            <h2>循序渐进，动得安全更长久</h2>
+            <p>选择散步、太极拳或柔和活动记录运动量，强度以“微微出汗、能说话不能唱歌”为宜。</p>
+          </div>
+          <div className="module-header__actions">
+            <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => showModal()}>新建运动计划</Button>
+          </div>
+        </header>
+      )}
+      {embedded && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
+          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={() => showModal()}>新建运动计划</Button>
+        </div>
+      )}
       <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}
         items={[
           {
             key: '1',
-            label: '运动计划管理',
+            label: '运动计划列表',
             children: (
-              <div>
-                <div style={{ marginBottom: '20px' }}>
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    onClick={() => showModal()}
-                  >
-                    新建计划
-                  </Button>
-                </div>
-
-                <Table
-                  columns={columns}
-                  dataSource={plans}
-                  loading={loading}
-                  rowKey="_id"
-                  pagination={{ pageSize: 10 }}
-                />
-              </div>
+              <Table
+                columns={columns}
+                dataSource={plans}
+                loading={loading}
+                rowKey="_id"
+                pagination={{ pageSize: 10 }}
+                scroll={{ x: 760 }}
+              />
             )
           },
           {
             key: '2',
-            label: '运动统计',
+            label: '运动总览',
             children: (
               <div>
-                <Row gutter={16}>
-                  <Col span={6}>
-                    <Card>
-                      <Statistic
-                        title="总计划数"
-                        value={stats.totalPlans || 0}
-                        valueStyle={{ color: '#1890ff' }}
-                      />
-                    </Card>
+                <Row gutter={[16, 16]}>
+                  <Col xs={12} md={6}>
+                    <Card><Statistic title="总计划数" value={stats.totalPlans || 0} valueStyle={{ color: '#135d7c' }} /></Card>
                   </Col>
-                  <Col span={6}>
-                    <Card>
-                      <Statistic
-                        title="已完成"
-                        value={stats.completedPlans || 0}
-                        valueStyle={{ color: '#52c41a' }}
-                      />
-                    </Card>
+                  <Col xs={12} md={6}>
+                    <Card><Statistic title="已完成" value={stats.completedPlans || 0} valueStyle={{ color: '#1b5e4f' }} /></Card>
                   </Col>
-                  <Col span={6}>
-                    <Card>
-                      <Statistic
-                        title="总热量消耗"
-                        value={stats.totalCalories || 0}
-                        suffix="卡"
-                        valueStyle={{ color: '#faad14' }}
-                      />
-                    </Card>
+                  <Col xs={12} md={6}>
+                    <Card><Statistic title="总热量消耗" value={stats.totalCalories || 0} suffix="卡" valueStyle={{ color: '#d97b34' }} /></Card>
                   </Col>
-                  <Col span={6}>
-                    <Card>
-                      <Statistic
-                        title="平均热量"
-                        value={stats.avgCalories || 0}
-                        suffix="卡"
-                        valueStyle={{ color: '#f5222d' }}
-                      />
-                    </Card>
+                  <Col xs={12} md={6}>
+                    <Card><Statistic title="平均热量" value={stats.avgCalories || 0} suffix="卡" valueStyle={{ color: '#2d6a4f' }} /></Card>
                   </Col>
                 </Row>
-                
                 <Card style={{ marginTop: '20px' }}>
                   <h3>活动类型统计</h3>
                   {stats.activityStats && Object.keys(stats.activityStats).length > 0 ? (
-                    <div>
+                    <div className="exercise-activity-summary">
                       {Object.entries(stats.activityStats).map(([activity, data]) => (
-                        <div key={activity} style={{ marginBottom: '15px', padding: '10px', backgroundColor: '#f5f5f5', borderRadius: '4px' }}>
-                          <strong>{activity}</strong>
-                          <div style={{ marginTop: '8px', fontSize: '12px' }}>
-                            <span style={{ marginRight: '20px' }}>次数: {data.count}</span>
-                            <span style={{ marginRight: '20px' }}>时长: {data.duration} 分钟</span>
-                            <span>热量: {data.calories} 卡</span>
-                          </div>
+                        <div key={activity} className="exercise-activity-row">
+                          <Tag color="green">{activity}</Tag>
+                          <span>次数：{data.count}</span>
+                          <span>时长：{data.duration} 分钟</span>
+                          <span>热量：{data.calories} 卡</span>
                         </div>
                       ))}
                     </div>

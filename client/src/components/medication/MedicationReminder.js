@@ -1,6 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Table, Button, Modal, Form, Input, DatePicker, message, Space, Popconfirm } from 'antd';
-import { CalendarOutlined, PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
+import { Button, Card, DatePicker, Empty, Form, Input, Modal, Popconfirm, Spin, Tag, message } from 'antd';
+import {
+  CalendarOutlined,
+  ClockCircleOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  MedicineBoxOutlined,
+  PlusOutlined,
+  SearchOutlined
+} from '@ant-design/icons';
 import request from '../../api/request';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
@@ -22,6 +31,7 @@ const getInitialSelectedDate = () => {
 };
 
 const MedicationReminder = () => {
+  const navigate = useNavigate();
   const [reminders, setReminders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -34,7 +44,7 @@ const MedicationReminder = () => {
     try {
       const response = await request.get('/api/medication/reminders');
       if (response.data.success) {
-        setReminders(response.data.data);
+        setReminders(response.data.data || []);
       }
     } catch (error) {
       message.error('获取用药提醒失败');
@@ -63,7 +73,7 @@ const MedicationReminder = () => {
     try {
       window.sessionStorage.removeItem(MEDICATION_DATE_KEY);
     } catch (error) {
-      // 会话存储不可用时，本地筛选仍可正常清除。
+      // 忽略会话存储不可用
     }
   };
 
@@ -80,6 +90,7 @@ const MedicationReminder = () => {
       ...record,
       startTime: dayjs(record.startTime),
       endTime: record.endTime ? dayjs(record.endTime) : null,
+      reminderTimesText: Array.isArray(record.reminderTimes) ? record.reminderTimes.join('、') : ''
     });
     setIsModalVisible(true);
   };
@@ -99,10 +110,18 @@ const MedicationReminder = () => {
   const handleOk = async () => {
     try {
       const values = await form.validateFields();
+      const times = String(values.reminderTimesText || '')
+        .split(/[、,，\s]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
       const payload = {
-        ...values,
+        medicationName: values.medicationName,
+        dosage: values.dosage,
+        frequency: values.frequency,
         startTime: values.startTime.format('YYYY-MM-DD'),
         endTime: values.endTime ? values.endTime.format('YYYY-MM-DD') : null,
+        reminderTimes: times.length ? times : undefined,
+        instructions: values.instructions
       };
 
       if (editingReminder) {
@@ -120,32 +139,23 @@ const MedicationReminder = () => {
     }
   };
 
-  const columns = [
-    { title: '药物名称', dataIndex: 'medicationName', key: 'medicationName' },
-    { title: '剂量', dataIndex: 'dosage', key: 'dosage' },
-    { title: '频次', dataIndex: 'frequency', key: 'frequency' },
-    { title: '开始时间', dataIndex: 'startTime', key: 'startTime', render: (text) => dayjs(text).format('YYYY-MM-DD') },
-    { title: '结束时间', dataIndex: 'endTime', key: 'endTime', render: (text) => text ? dayjs(text).format('YYYY-MM-DD') : '长期' },
-    {
-      title: '操作',
-      key: 'action',
-      render: (_, record) => (
-        <Space size="middle">
-          <Button icon={<EditOutlined />} onClick={() => handleEdit(record)}>编辑</Button>
-          <Popconfirm title="确定删除吗？" onConfirm={() => handleDelete(record._id)}>
-            <Button icon={<DeleteOutlined />} danger>删除</Button>
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
-
   return (
     <div className="medication-reminder">
-      <div className="medication-reminder__header">
-        <h2>我的用药计划</h2>
-        <Button type="primary" size="large" icon={<PlusOutlined />} onClick={handleAdd}>添加用药提醒</Button>
-      </div>
+      <header className="module-header">
+        <div className="module-header__main">
+          <span className="module-header__kicker"><MedicineBoxOutlined /> 用药提醒</span>
+          <h2>按时按量服药，减少漏服与错服</h2>
+          <p>当前共 <strong className="tabular-num">{reminders.length}</strong> 条有效用药计划。点击卡片可随时调整剂量或查看药物说明。</p>
+        </div>
+        <div className="module-header__actions">
+          <Button size="large" icon={<SearchOutlined />} onClick={() => navigate('/drugs')}>
+            查药品说明
+          </Button>
+          <Button type="primary" size="large" icon={<PlusOutlined />} onClick={handleAdd}>
+            添加用药提醒
+          </Button>
+        </div>
+      </header>
 
       {selectedDate && (
         <div className="medication-date-banner" role="status">
@@ -158,39 +168,88 @@ const MedicationReminder = () => {
         </div>
       )}
 
-      <Table
-        columns={columns}
-        dataSource={visibleReminders}
-        rowKey="_id"
-        loading={loading}
-        scroll={{ x: 760 }}
-        locale={{ emptyText: selectedDate ? '这一天没有有效的用药计划，可点击“添加用药提醒”新建。' : '暂无用药提醒' }}
-      />
+      <Spin spinning={loading}>
+        {visibleReminders.length === 0 ? (
+          <Card className="surface-card">
+            <Empty description={selectedDate ? '这一天没有有效的用药计划，可点击“添加用药提醒”新建。' : '暂无用药提醒，点击右上角添加第一条计划'} />
+          </Card>
+        ) : (
+          <div className="med-card-grid">
+            {visibleReminders.map((item) => (
+              <Card key={item._id} className="surface-card med-card">
+                <div className="med-card__top">
+                  <div className="med-card__title">
+                    <span className="med-card__icon"><MedicineBoxOutlined /></span>
+                    <div>
+                      <h3>{item.medicationName}</h3>
+                      <div className="med-card__tags">
+                        <Tag color="green">{item.dosage}</Tag>
+                        <Tag color="blue">{item.frequency}</Tag>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {Array.isArray(item.reminderTimes) && item.reminderTimes.length > 0 && (
+                  <div className="med-card__times">
+                    <ClockCircleOutlined />
+                    <span>服药时段：</span>
+                    {item.reminderTimes.map((t) => (
+                      <span key={t} className="med-time-pill tabular-num">{t}</span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="med-card__dates tabular-num">
+                  <span>开始：{dayjs(item.startTime).format('YYYY-MM-DD')}</span>
+                  <span>结束：{item.endTime ? dayjs(item.endTime).format('YYYY-MM-DD') : '长期服用'}</span>
+                </div>
+
+                {item.instructions && (
+                  <p className="med-card__note">{item.instructions}</p>
+                )}
+
+                <div className="med-card__actions">
+                  <Button icon={<EditOutlined />} onClick={() => handleEdit(item)}>编辑</Button>
+                  <Popconfirm title="确定删除这条用药提醒吗？" onConfirm={() => handleDelete(item._id)} okText="删除" cancelText="取消">
+                    <Button icon={<DeleteOutlined />} danger>删除</Button>
+                  </Popconfirm>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </Spin>
 
       <Modal
         title={editingReminder ? '编辑用药提醒' : '添加用药提醒'}
         open={isModalVisible}
         onOk={handleOk}
         onCancel={() => setIsModalVisible(false)}
+        okText="保存"
+        cancelText="取消"
       >
         <Form form={form} layout="vertical">
           <Form.Item name="medicationName" label="药物名称" rules={[{ required: true, message: '请输入药物名称' }]}>
-            <Input />
+            <Input placeholder="如：苯磺酸氨氯地平片" size="large" />
           </Form.Item>
-          <Form.Item name="dosage" label="剂量 (如: 100mg)" rules={[{ required: true, message: '请输入剂量' }]}>
-            <Input />
+          <Form.Item name="dosage" label="每次剂量" rules={[{ required: true, message: '请输入剂量' }]}>
+            <Input placeholder="如：1片 (5mg)" size="large" />
           </Form.Item>
-          <Form.Item name="frequency" label="频次 (如: 每日三次)" rules={[{ required: true, message: '请输入频次' }]}>
-            <Input />
+          <Form.Item name="frequency" label="服药频次" rules={[{ required: true, message: '请输入频次' }]}>
+            <Input placeholder="如：每日1次" size="large" />
+          </Form.Item>
+          <Form.Item name="reminderTimesText" label="提醒时间点（多个时间用顿号或逗号分隔）">
+            <Input placeholder="如：07:30、19:30" size="large" />
           </Form.Item>
           <Form.Item name="startTime" label="开始日期" rules={[{ required: true, message: '请选择开始日期' }]}>
-            <DatePicker style={{ width: '100%' }} placeholder="请选择日期" format="YYYY年MM月DD日" />
+            <DatePicker style={{ width: '100%' }} size="large" placeholder="请选择日期" format="YYYY年MM月DD日" />
           </Form.Item>
-          <Form.Item name="endTime" label="结束日期">
-            <DatePicker style={{ width: '100%' }} placeholder="请选择日期" format="YYYY年MM月DD日" />
+          <Form.Item name="endTime" label="结束日期（长期服药可留空）">
+            <DatePicker style={{ width: '100%' }} size="large" placeholder="请选择日期" format="YYYY年MM月DD日" />
           </Form.Item>
-          <Form.Item name="instructions" label="备注说明">
-            <Input.TextArea />
+          <Form.Item name="instructions" label="医嘱说明与注意事项">
+            <Input.TextArea rows={2} placeholder="如：晨起温白开水整片吞服" />
           </Form.Item>
         </Form>
       </Modal>

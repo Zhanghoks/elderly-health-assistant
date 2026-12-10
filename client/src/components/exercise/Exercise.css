@@ -1,0 +1,32 @@
+.exercise-module,
+.exercise-plan,
+.exercise-tracker {
+  min-width: 0;
+}
+
+.exercise-tracker .ant-card {
+  border-radius: 18px;
+  border: 1px solid var(--border-warm);
+  background: var(--bg-elevated);
+}
+
+.exercise-activity-summary {
+  display: grid;
+  gap: 10px;
+}
+
+.exercise-activity-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-warm);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  font-size: 15px;
+}
+
+.App--large .exercise-activity-row {
+  font-size: 17px;
+}

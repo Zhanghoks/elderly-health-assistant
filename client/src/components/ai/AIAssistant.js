@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   Card,
   Input,
@@ -7,12 +8,11 @@ import {
   Avatar,
   message,
   Spin,
-  Empty,
   Space,
-  Divider,
   Modal,
   Tooltip,
-  Switch
+  Switch,
+  Select
 } from 'antd';
 import {
   SendOutlined,
@@ -23,21 +23,55 @@ import {
   PlusOutlined,
   AudioOutlined,
   SoundOutlined,
-  PauseOutlined
+  PauseOutlined,
+  MessageOutlined,
+  ApartmentOutlined
 } from '@ant-design/icons';
 import request from '../../api/request';
 import dayjs from 'dayjs';
 import { useAuth } from '../../context/AuthContext';
 import useSpeechAssistant from './useSpeechAssistant';
+import RetrievalTraceCard from './RetrievalTraceCard';
 import './AIAssistant.css';
 
 const { TextArea } = Input;
 
+const RETRIEVAL_MODES = [
+  { value: 'layered', label: '三层智能级联（Index → Wiki → RAG）' },
+  { value: 'layered_full', label: '三层全融合（每次全查）' },
+  { value: 'wiki_only', label: '仅百科（Index → LLM Wiki）' },
+  { value: 'rag_rerank', label: '经典 RAG（BM25 + 重排）' },
+  { value: 'llm', label: '纯大模型回答' }
+];
+
+const QUICK_GROUPS = [
+  {
+    title: '日常健康与顶刊循证（优先由 Index + LLM Wiki 直达）',
+    questions: [
+      '《柳叶刀》预防痴呆的14项风险因素有哪些？',
+      '60岁以上老人每天走多少步最好？',
+      '糖尿病老人能不能吃水果？',
+      '如何预防老年肌少症和衰弱？'
+    ]
+  },
+  {
+    title: '用药安全与急症（自动下钻第三层 RAG 核验原文）',
+    questions: [
+      '血压降到正常了可以停降压药吗？',
+      '降压药漏服了一次怎么办？',
+      '中风怎么快速识别？',
+      '老人胸口剧痛出大汗怎么办？'
+    ]
+  }
+];
+
 const AIAssistant = () => {
   const { user } = useAuth();
+  const location = useLocation();
 
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
+  const [mode, setMode] = useState('layered');
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -58,7 +92,13 @@ const AIAssistant = () => {
     stopSpeaking
   } = useSpeechAssistant({ inputValue, setInputValue });
 
-  // 自动滚动到最新消息
+  // 支持从药物详情或健康百科带 ?q=... 跳转填入问题
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const q = params.get('q');
+    if (q) setInputValue(q);
+  }, [location.search]);
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -73,7 +113,6 @@ const AIAssistant = () => {
     }
   }, [showHistory]);
 
-  // 获取对话历史列表
   const fetchConversations = async () => {
     try {
       const response = await request.get('/api/ai/conversations');
@@ -85,7 +124,6 @@ const AIAssistant = () => {
     }
   };
 
-  // 加载历史对话
   const loadConversation = async (id) => {
     try {
       stopListening();
@@ -103,7 +141,6 @@ const AIAssistant = () => {
     }
   };
 
-  // 删除对话
   const deleteConversation = async (id) => {
     try {
       const response = await request.delete(`/api/ai/conversations/${id}`);
@@ -111,7 +148,6 @@ const AIAssistant = () => {
         message.success('删除成功');
         fetchConversations();
         if (conversationId === id) {
-          // 如果删除的是当前对话，清空消息并停止旧回答播报。
           stopSpeaking();
           setMessages([]);
           setConversationId(null);
@@ -122,7 +158,6 @@ const AIAssistant = () => {
     }
   };
 
-  // 开始新对话
   const startNewConversation = () => {
     stopListening();
     stopSpeaking();
@@ -132,7 +167,6 @@ const AIAssistant = () => {
     message.success('已开始新对话');
   };
 
-  // 发送消息
   const handleSend = async () => {
     const question = inputValue.trim();
     if (!question) {
@@ -153,24 +187,31 @@ const AIAssistant = () => {
     const pendingMessage = {
       id: `${requestId}-pending`,
       role: 'assistant',
-      content: '正在理解您的问题并生成回答，请稍候…',
+      content: '正在依次经过 Index 索引、LLM Wiki 百科与权威检索生成回答…',
       pending: true,
       timestamp: new Date()
     };
 
-    // 请求发出前立即显示用户问题和处理中状态，避免长时间只有按钮转圈。
-    setMessages(prev => [...prev, userMessage, pendingMessage]);
+    setMessages((prev) => [...prev, userMessage, pendingMessage]);
     setInputValue('');
     setLoading(true);
 
     try {
       const response = await request.post('/api/ai/ask', {
         question,
-        conversationId: conversationId
+        conversationId,
+        mode
       }, { timeout: 60000 });
 
       if (response.data.success) {
-        const { answer, conversationId: newConvId, sources, answerCheck, riskLevel } = response.data.data;
+        const {
+          answer,
+          conversationId: newConvId,
+          sources,
+          answerCheck,
+          riskLevel,
+          retrievalTrace
+        } = response.data.data;
 
         if (!conversationId) {
           setConversationId(newConvId);
@@ -183,44 +224,51 @@ const AIAssistant = () => {
           sources: sources || [],
           answerCheck,
           riskLevel,
+          retrievalTrace,
           timestamp: new Date()
         };
-        setMessages(prev => prev.map(msg => msg.id === pendingMessage.id ? aiMessage : msg));
+        setMessages((prev) => prev.map((msg) => (msg.id === pendingMessage.id ? aiMessage : msg)));
         if (autoSpeak) speak(answer, aiMessage.id);
       }
     } catch (error) {
       message.error(error.response?.data?.message || 'AI 回答失败，请稍后重试');
-      setMessages(prev => prev.filter(msg => msg.id !== userMessage.id && msg.id !== pendingMessage.id));
+      setMessages((prev) => prev.filter((msg) => msg.id !== userMessage.id && msg.id !== pendingMessage.id));
       setInputValue(question);
     } finally {
       setLoading(false);
     }
   };
 
-  // 快捷问题
-  const quickQuestions = [
-    '高血压患者饮食要注意什么？',
-    '老年人适合做哪些运动？',
-    '如何预防骨质疏松？',
-    '糖尿病患者可以吃什么水果？'
-  ];
-
-  const handleQuickQuestion = (question) => {
-    setInputValue(question);
-  };
-
-  // 守卫条件必须在所有 Hook 之后（React Hooks 规则）
   if (!user) {
-    return <div>加载中...</div>;
+    return <div className="module-loading">加载中...</div>;
   }
 
   return (
     <div className="ai-assistant-container">
+      <header className="module-header">
+        <div className="module-header__main">
+          <span className="module-header__kicker"><MessageOutlined /> AI 健康问答</span>
+          <h2>三层护航，问得明白、答得有据</h2>
+          <p>采用「① Index 索引路由 → ② LLM Wiki 专题百科 → ③ RAG 权威原文」智能级联，高危与急症自动核验原始指南。</p>
+        </div>
+        <div className="module-header__actions">
+          <Select
+            aria-label="选择检索增强模式"
+            value={mode}
+            onChange={setMode}
+            options={RETRIEVAL_MODES}
+            style={{ minWidth: 260 }}
+            size="large"
+            suffixIcon={<ApartmentOutlined />}
+          />
+        </div>
+      </header>
+
       <Card
         title={
           <Space>
-            <RobotOutlined style={{ fontSize: '24px', color: '#1890ff' }} />
-            <span>AI 健康助手</span>
+            <RobotOutlined className="assistant-title-icon" />
+            <span>康伴健康对话</span>
           </Space>
         }
         extra={
@@ -256,34 +304,36 @@ const AIAssistant = () => {
             </Button>
           </div>
         }
-        className="ai-assistant-card"
+        className="ai-assistant-card surface-card"
       >
-        {/* 消息列表 */}
         <div className="messages-container">
           {messages.length === 0 ? (
-            <Empty
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-              description={
-                <div>
-                  <p>您好！我是您的健康助手 🤖</p>
-                  <p>您可以向我咨询用药、饮食、运动等健康问题</p>
-                  <p className="voice-welcome">也可以点击“语音输入”，说完后确认文字再发送。</p>
-                  <Divider>快捷问题</Divider>
-                  <Space direction="vertical" style={{ width: '100%' }}>
-                    {quickQuestions.map((q, index) => (
-                      <Button
-                        key={index}
-                        type="dashed"
-                        block
-                        onClick={() => handleQuickQuestion(q)}
-                      >
-                        {q}
-                      </Button>
-                    ))}
-                  </Space>
-                </div>
-              }
-            />
+            <div className="assistant-welcome">
+              <div className="assistant-welcome__hero">
+                <span className="assistant-welcome__badge"><RobotOutlined /></span>
+                <h3>您好，请问今天想了解哪方面健康问题？</h3>
+                <p>支持打字或下方“语音输入”。每条回答都会展示三层检索链路与真实权威来源。</p>
+              </div>
+              <div className="quick-question-groups">
+                {QUICK_GROUPS.map((group) => (
+                  <div key={group.title} className="quick-question-group">
+                    <h4>{group.title}</h4>
+                    <div className="quick-question-grid">
+                      {group.questions.map((q) => (
+                        <button
+                          key={q}
+                          type="button"
+                          className="quick-question-btn"
+                          onClick={() => setInputValue(q)}
+                        >
+                          {q}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : (
             <List
               dataSource={messages}
@@ -295,9 +345,7 @@ const AIAssistant = () => {
                   <div className="message-avatar">
                     <Avatar
                       icon={msg.role === 'user' ? <UserOutlined /> : <RobotOutlined />}
-                      style={{
-                        backgroundColor: msg.role === 'user' ? '#1890ff' : '#52c41a'
-                      }}
+                      className={msg.role === 'user' ? 'avatar-user' : 'avatar-ai'}
                     />
                   </div>
                   <div className="message-content">
@@ -322,6 +370,9 @@ const AIAssistant = () => {
                             <span className="answer-tag readability">内容较长，请分段阅读</span>
                           )}
                         </div>
+                      )}
+                      {msg.role === 'assistant' && !msg.pending && msg.retrievalTrace && (
+                        <RetrievalTraceCard trace={msg.retrievalTrace} />
                       )}
                       {msg.sources && msg.sources.length > 0 && !msg.content.includes('【本次检索来源】') && (
                         <div className="legacy-sources">
@@ -358,7 +409,6 @@ const AIAssistant = () => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* 输入区域：语音识别只填入文字，由用户确认后发送。 */}
         <div className="voice-input-region">
           {isListening && (
             <div className="voice-status" role="status" aria-live="polite">
@@ -412,7 +462,6 @@ const AIAssistant = () => {
         </div>
       </Card>
 
-      {/* 历史对话弹窗 */}
       <Modal
         title="历史对话"
         open={showHistory}
@@ -425,12 +474,7 @@ const AIAssistant = () => {
           renderItem={(conv) => (
             <List.Item
               actions={[
-                <Button
-                  type="link"
-                  onClick={() => loadConversation(conv._id)}
-                >
-                  加载
-                </Button>,
+                <Button type="link" onClick={() => loadConversation(conv._id)}>加载</Button>,
                 <Button
                   type="link"
                   danger

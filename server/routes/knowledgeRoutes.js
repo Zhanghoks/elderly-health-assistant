@@ -22,18 +22,24 @@ function handleError(res, error, fallback) {
 // 普通用户可检索已发布知识；草稿、历史与审计列表只向治理角色开放。
 router.get('/', governanceViewer, async (req, res) => {
   try {
-    const { category, reviewStatus, page = 1 } = req.query;
+    const { category, reviewStatus, sourceType, q, page = 1 } = req.query;
     const status = req.query.status || 'published';
     const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
     const pageNumber = Math.max(1, Number.parseInt(page, 10) || 1);
     const query = {};
     if (category) query.category = category;
     if (reviewStatus) query.reviewStatus = reviewStatus;
+    if (sourceType) query.sourceType = sourceType;
     if (status !== 'all') query.status = status;
+    if (q && String(q).trim()) {
+      const escaped = String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'i');
+      query.$or = [{ title: regex }, { source: regex }, { tags: regex }];
+    }
 
     const [items, total] = await Promise.all([
       Knowledge.find(query)
-        .sort({ knowledgeKey: 1, version: -1 })
+        .sort({ authority: -1, updatedAt: -1, knowledgeKey: 1, version: -1 })
         .skip((pageNumber - 1) * limit)
         .limit(limit)
         .populate('createdBy', 'username firstName')
@@ -52,15 +58,28 @@ router.get('/', governanceViewer, async (req, res) => {
 // 工作台汇总：状态、审核、向量同步和到期任务分开统计。
 router.get('/stats', governanceViewer, async (req, res) => {
   try {
-    const [statusRows, reviewRows, embeddingRows, overdue, legacyUnreviewed] = await Promise.all([
+    const [statusRows, reviewRows, embeddingRows, sourceTypeRows, categoryRows, overdue, legacyUnreviewed] = await Promise.all([
       Knowledge.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
       Knowledge.aggregate([{ $match: { status: 'draft' } }, { $group: { _id: '$reviewStatus', count: { $sum: 1 } } }]),
       Knowledge.aggregate([{ $group: { _id: '$embeddingSyncStatus', count: { $sum: 1 } } }]),
+      Knowledge.aggregate([{ $match: { status: 'published' } }, { $group: { _id: '$sourceType', count: { $sum: 1 } } }]),
+      Knowledge.aggregate([{ $match: { status: 'published' } }, { $group: { _id: '$category', count: { $sum: 1 } } }]),
       Knowledge.countDocuments({ status: 'draft', reviewDueAt: { $lt: new Date() } }),
       Knowledge.countDocuments({ status: 'published', reviewStatus: 'unreviewed' })
     ]);
     const normalize = (rows) => Object.fromEntries(rows.map((row) => [row._id || 'legacy', row.count]));
-    res.json({ success: true, data: { status: normalize(statusRows), review: normalize(reviewRows), embedding: normalize(embeddingRows), overdue, legacyUnreviewed } });
+    res.json({
+      success: true,
+      data: {
+        status: normalize(statusRows),
+        review: normalize(reviewRows),
+        embedding: normalize(embeddingRows),
+        sourceType: normalize(sourceTypeRows),
+        category: normalize(categoryRows),
+        overdue,
+        legacyUnreviewed
+      }
+    });
   } catch (error) {
     handleError(res, error, '获取治理汇总失败');
   }
