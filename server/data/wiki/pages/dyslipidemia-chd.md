@@ -4,8 +4,8 @@ title: 高血脂与冠心病日常管理
 category: 慢病管理
 riskLevel: high
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 5
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 2
 ---
 
 # 高血脂与冠心病日常管理
@@ -41,6 +41,3 @@ sourcesCount: 5
 ## 原始权威依据
 1. 《高血脂患者的饮食与生活方式》 — 《中国成人血脂异常防治指南》科普要点
 2. 《冠心病患者的日常注意事项》 — 心血管疾病防治科普共识
-3. 《疾病百科：老年人变异型心绞痛》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG
-4. 《疾病百科：老年人不稳定型心绞痛》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG
-5. 《疾病百科：老年人稳定型心绞痛》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG

@@ -75,20 +75,15 @@ const UserSchema = new mongoose.Schema({
 });
 
 // 密码加密中间件 - 保存前自动加密
-UserSchema.pre('save', async function(next) {
+UserSchema.pre('save', async function() {
   // 只在密码被修改时才加密
   if (!this.isModified('password')) {
-    return next();
+    return;
   }
 
-  try {
-    const salt = await bcrypt.genSalt(10);
-    this.password = await bcrypt.hash(this.password, salt);
-    this.updatedAt = Date.now();
-    next();
-  } catch (error) {
-    next(error);
-  }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+  this.updatedAt = Date.now();
 });
 
 // 比较密码方法
@@ -103,9 +98,5 @@ UserSchema.methods.toJSON = function() {
   if (user.medicalReview) delete user.medicalReview.credentialHash;
   return user;
 };
-
-// 创建索引
-UserSchema.index({ username: 1 });
-UserSchema.index({ email: 1 });
 
 module.exports = mongoose.model('User', UserSchema);

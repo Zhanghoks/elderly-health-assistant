@@ -1,10 +1,10 @@
 const fs = require('fs');
 const http = require('http');
 const net = require('net');
+const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const os = require('os');
 const clientDir = path.resolve(__dirname, '..');
 const projectDir = path.resolve(clientDir, '..');
 const serverDir = path.join(projectDir, 'server');
@@ -14,7 +14,12 @@ const localMacMongoBin = path.join(os.homedir(), '.local/mongodb/bin/mongod');
 const localMacMongoConf = path.join(os.homedir(), '.local/mongodb/mongod.conf');
 const localMacMongoData = path.join(os.homedir(), '.local/mongodb/data');
 const mongoDataDir = path.join(mongoDir, 'data');
+const viteBin = path.join(clientDir, 'node_modules', 'vite', 'bin', 'vite.js');
 const ownedChildren = new Set();
+const pendingRestartTimers = new Set();
+const restartHistory = new Map();
+const MAX_RESTARTS = 3;
+const RESTART_WINDOW_MS = 60 * 1000;
 let shuttingDown = false;
 
 function readOption(name, fallback) {
@@ -26,8 +31,8 @@ function readOption(name, fallback) {
 }
 
 const frontendPort = Number(readOption('port', '3000'));
-const frontendHost = readOption('host', '0.0.0.0');
-const backendPort = Number(readOption('api-port', process.env.BACKEND_PORT || '5001'));
+const frontendHost = readOption('host', '127.0.0.1');
+const backendPort = Number(readOption('api-port', process.env.BACKEND_PORT || '5000'));
 if (!Number.isInteger(frontendPort) || frontendPort < 1 || frontendPort > 65535) {
   throw new Error(`无效的前端端口：${frontendPort}`);
 }
@@ -122,12 +127,35 @@ function terminate(child) {
 async function shutdown(exitCode = 0) {
   if (shuttingDown) return;
   shuttingDown = true;
+  for (const timer of pendingRestartTimers) clearTimeout(timer);
+  pendingRestartTimers.clear();
   const children = Array.from(ownedChildren).reverse();
   await Promise.all(children.map(terminate));
   process.exit(exitCode);
 }
 
-function launch(command, args, options, label) {
+function scheduleRestart(command, args, options, label) {
+  const now = Date.now();
+  const history = (restartHistory.get(label) || []).filter((stamp) => now - stamp < RESTART_WINDOW_MS);
+  if (history.length >= MAX_RESTARTS) {
+    console.error(`[${label}] 连续异常退出 ${MAX_RESTARTS} 次，停止预览。请查看上方错误日志。`);
+    shutdown(1);
+    return;
+  }
+  history.push(now);
+  restartHistory.set(label, history);
+  const delay = 1000 * (2 ** (history.length - 1));
+  console.error(`[${label}] 异常退出，将在 ${delay / 1000} 秒后尝试第 ${history.length} 次恢复。`);
+  const timer = setTimeout(() => {
+    pendingRestartTimers.delete(timer);
+    if (shuttingDown) return;
+    console.log(`[${label}] 正在重启…`);
+    launch(command, args, options, label, { restartable: true });
+  }, delay);
+  pendingRestartTimers.add(timer);
+}
+
+function launch(command, args, options, label, { restartable = false } = {}) {
   const child = spawn(command, args, {
     stdio: 'inherit',
     windowsHide: false,
@@ -140,16 +168,43 @@ function launch(command, args, options, label) {
   });
   child.once('exit', (code, signal) => {
     ownedChildren.delete(child);
-    if (!shuttingDown) {
+    if (shuttingDown) return;
+    if (!restartable) {
       console.error(`[${label}] 已退出（${signal || `退出码 ${code}`}），正在关闭本次预览。`);
       shutdown(code || 1);
+      return;
     }
+    scheduleRestart(command, args, options, label);
   });
   return child;
 }
 
+function getCorsOrigins() {
+  const origins = new Set([
+    `http://localhost:${frontendPort}`,
+    `http://127.0.0.1:${frontendPort}`
+  ]);
+  if (!['127.0.0.1', 'localhost'].includes(frontendHost)) {
+    if (frontendHost === '0.0.0.0') {
+      for (const addresses of Object.values(os.networkInterfaces())) {
+        for (const address of addresses || []) {
+          if (address.family === 'IPv4' && !address.internal) {
+            origins.add(`http://${address.address}:${frontendPort}`);
+          }
+        }
+      }
+    } else {
+      origins.add(`http://${frontendHost}:${frontendPort}`);
+    }
+  }
+  return Array.from(origins).join(',');
+}
+
 async function main() {
   if (!fs.existsSync(serverDir)) throw new Error(`找不到后端目录：${serverDir}`);
+  if (!fs.existsSync(viteBin)) {
+    throw new Error('找不到 Vite。请先在 client 目录执行 npm ci 安装依赖。');
+  }
   if (await isPortInUse(frontendPort)) {
     throw new Error(`前端端口 ${frontendPort} 已被占用，请关闭占用程序或使用 --port 更换端口`);
   }
@@ -159,7 +214,9 @@ async function main() {
   } else if (fs.existsSync(localMacMongoBin) && fs.existsSync(localMacMongoConf)) {
     fs.mkdirSync(localMacMongoData, { recursive: true });
     console.log('[数据库] 正在启动本机 MongoDB (~/.local/mongodb)…');
-    launch(localMacMongoBin, ['--config', localMacMongoConf], { cwd: path.dirname(localMacMongoConf) }, '数据库');
+    launch(localMacMongoBin, ['--config', localMacMongoConf], {
+      cwd: path.dirname(localMacMongoConf)
+    }, '数据库', { restartable: true });
     await waitForPort(27017, 'MongoDB', 45000);
   } else if (fs.existsSync(winMongoExe)) {
     fs.mkdirSync(mongoDataDir, { recursive: true });
@@ -168,12 +225,13 @@ async function main() {
       '--dbpath', mongoDataDir,
       '--bind_ip', '127.0.0.1',
       '--port', '27017',
-    ], { cwd: mongoDir }, '数据库');
+    ], { cwd: mongoDir }, '数据库', { restartable: true });
     await waitForPort(27017, 'MongoDB', 45000);
   } else {
     console.log('[数据库] 本机未检测到运行中的 MongoDB，后端将自动以本地演示模式 + 三层知识库启动。');
   }
 
+  const corsOrigins = getCorsOrigins();
   if (await isPortInUse(backendPort)) {
     const isKangban = await checkKangbanHealth(backendPort);
     if (!isKangban) {
@@ -188,27 +246,27 @@ async function main() {
         ...process.env,
         PORT: String(backendPort),
         NODE_ENV: 'development',
-        CORS_ORIGIN: `http://localhost:${frontendPort},http://127.0.0.1:${frontendPort}`,
+        CORS_ORIGIN: corsOrigins
       },
-    }, '后端');
+    }, '后端', { restartable: true });
     await waitForBackend(backendPort);
   }
 
-  console.log(`[前端] 正在启动康伴（端口 ${frontendPort}）…`);
-  launch(process.execPath, [require.resolve('react-scripts/scripts/start.js')], {
+  console.log(`[前端] 正在启动康伴（端口 ${frontendPort}，监听 ${frontendHost}）…`);
+  launch(process.execPath, [viteBin, '--host', frontendHost, '--port', String(frontendPort), '--strictPort'], {
     cwd: clientDir,
     env: {
       ...process.env,
-      HOST: frontendHost,
-      PORT: String(frontendPort),
-      BROWSER: 'none',
-      REACT_APP_API_URL: `http://localhost:${backendPort}`,
-      DANGEROUSLY_DISABLE_HOST_CHECK: 'true',
+      VITE_API_PROXY_TARGET: `http://127.0.0.1:${backendPort}`
     },
-  }, '前端');
+  }, '前端', { restartable: true });
+  await waitForPort(frontendPort, '前端', 45000);
 
   console.log(`\n康伴预览地址：http://localhost:${frontendPort}/`);
-  console.log(`后端 API 地址：http://localhost:${backendPort}/`);
+  console.log(`后端 API 地址：http://127.0.0.1:${backendPort}/`);
+  if (!['127.0.0.1', 'localhost'].includes(frontendHost)) {
+    console.log('已按参数开放局域网访问；请仅在可信网络中使用。');
+  }
   console.log('关闭此前端进程时，本次启动的后端也会一起关闭。\n');
 }
 

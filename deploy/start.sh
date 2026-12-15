@@ -12,6 +12,6 @@ pm2 startup
 pm2 save
 
 echo "服务启动完成！"
-echo "后端运行在: http://localhost:5000"
+echo "后端运行在: http://127.0.0.1:5000"
 echo "使用 pm2 status 查看服务状态"
 echo "使用 pm2 logs 查看日志"

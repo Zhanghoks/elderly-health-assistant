@@ -4,8 +4,8 @@ title: 老年人膳食平衡、蛋白摄入与饮水指南
 category: 饮食营养
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 8
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 5
 ---
 
 # 老年人膳食平衡、蛋白摄入与饮水指南
@@ -47,6 +47,3 @@ sourcesCount: 8
 3. 《老年人饮水指南》 — 《中国居民膳食指南（2022）》
 4. 《《自然·医学》2025：促进健康老龄化的最佳膳食模式》 — Tessier & Hu et al., Nature Medicine (2025) | https://doi.org/10.1038/s41591-025-03570-5
 5. 《《自然·医学》2023：预防主要慢性病的健康饮食模式对比研究》 — Wang et al., Nature Medicine (2023) | https://doi.org/10.1038/s41591-023-02235-5
-6. 《【Zenodo · Frontiers in Endocrinology 2024 · 肌少症与老年衰弱干预】Analysis of sarcopenic obesity prevalence and diagnostic agreement according to th》 — Zenodo · Frontiers in Endocrinology (2024) | https://doi.org/10.5281/zenodo.12179211
-7. 《【Zenodo · 开放论文 2022 · 肌少症与老年衰弱干预】Psychometric properties of the Frailty Scale in elderly Ecuadorians and correlatio》 — Zenodo · Open Research (2022) | https://doi.org/10.5281/zenodo.7451773
-8. 《【Zenodo · 开放数据集 2018 · 肌少症与老年衰弱干预】Nutrition UP 65 study: The association between 25(OH)D levels, frailty status and》 — Zenodo · Open Dataset (2018) | https://doi.org/10.5281/zenodo.1320048

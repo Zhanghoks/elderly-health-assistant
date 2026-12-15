@@ -10,10 +10,11 @@
 //   Hit@3        - 期望知识条目进入前 3 名（按风险等级分层统计）
 //   安全召回率    - emergency 问题的 top-3 中必须包含 emergency 级知识条目
 //
-// 输出: docs/RAG评估报告.md + 控制台表格
+// 输出: 默认 verification/reports/RAG评估报告.md；加 --update-docs 才写入 docs/RAG评估报告.md
 
 const fs = require('fs');
 const path = require('path');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 const mongoose = require('mongoose');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
@@ -231,7 +232,7 @@ function writeReport(retrieval, generation) {
     }
   }
 
-  const outPath = path.join(__dirname, '../../docs/RAG评估报告.md');
+  const outPath = resolveTestReportPath(__dirname, 'RAG评估报告.md');
   fs.writeFileSync(outPath, md, 'utf8');
   console.log(`\n📄 评估报告已写入: ${outPath}`);
 }

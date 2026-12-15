@@ -5,11 +5,11 @@ echo "正在安装项目依赖..."
 
 # 安装后端依赖
 cd /home/elderly-health-assistant/server
-npm install --production
+npm ci --omit=dev
 
 # 构建前端
 cd /home/elderly-health-assistant/client
-npm install
+npm ci
 npm run build
 
 echo "依赖安装完成！"

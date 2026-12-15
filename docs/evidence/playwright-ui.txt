@@ -1,0 +1,28 @@
+PASS 登录并进入首页
+PASS 首页欢迎语可见
+PASS 桌面无横向滚动
+PASS 每日打卡反馈
+PASS 呼吸练习可开始
+PASS 大字模式明显增大正文字体 — 16px → 19px
+PASS 刷新后保留大字模式
+PASS 导航：AI 健康问答
+PASS 导航：健康百科
+PASS 导航：用药提醒
+PASS 导航：药物信息
+PASS 导航：饮食管理
+PASS 导航：运动指导
+PASS 导航：健康宣教
+PASS 药物三维分装盒画布已渲染
+PASS 三维自动旋转可切换 — 停止旋转 → 自动旋转
+PASS 血糖宣教视频组件已加载
+PASS 375px 首页无横向滚动 — {"scrollWidth":375,"width":375}
+PASS 手机导航可打开
+PASS 375px 健康宣教页无横向滚动
+PASS 减少动态效果媒体查询生效
+PASS 减少动态效果时三维默认不自动旋转
+PASS 浏览器无 JavaScript 异常
+PASS 浏览器控制台无错误
+PASS 网络无 4xx / 5xx
+PASS 无失败网络请求
+
+[exit=0]

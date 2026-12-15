@@ -1,0 +1,141 @@
+{
+  "checks": [
+    {
+      "name": "登录并进入首页",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "首页欢迎语可见",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "桌面无横向滚动",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "每日打卡反馈",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "呼吸练习可开始",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "大字模式明显增大正文字体",
+      "passed": true,
+      "details": "16px → 19px"
+    },
+    {
+      "name": "刷新后保留大字模式",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "导航：AI 健康问答",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "导航：健康百科",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "导航：用药提醒",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "导航：药物信息",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "导航：饮食管理",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "导航：运动指导",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "导航：健康宣教",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "药物三维分装盒画布已渲染",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "三维自动旋转可切换",
+      "passed": true,
+      "details": "停止旋转 → 自动旋转"
+    },
+    {
+      "name": "血糖宣教视频组件已加载",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "375px 首页无横向滚动",
+      "passed": true,
+      "details": "{\"scrollWidth\":375,\"width\":375}"
+    },
+    {
+      "name": "手机导航可打开",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "375px 健康宣教页无横向滚动",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "减少动态效果媒体查询生效",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "减少动态效果时三维默认不自动旋转",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "浏览器无 JavaScript 异常",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "浏览器控制台无错误",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "网络无 4xx / 5xx",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "无失败网络请求",
+      "passed": true,
+      "details": ""
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "httpErrors": [],
+  "requestFailures": [],
+  "ignoredMediaAborts": [
+    "http://127.0.0.1:7100/media/blood-glucose-guide.mp4"
+  ]
+}

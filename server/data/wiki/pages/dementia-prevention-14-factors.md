@@ -4,8 +4,8 @@ title: 《柳叶刀》痴呆预防14项可控因素与脑健康保护
 category: 心理健康
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 7
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 4
 ---
 
 # 《柳叶刀》痴呆预防14项可控因素与脑健康保护
@@ -41,6 +41,3 @@ sourcesCount: 7
 2. 《《自然》2025 威尔士自然实验：带状疱疹疫苗接种与降低痴呆风险》 — Eyting & Geldsetzer et al., Nature (2025) | https://doi.org/10.1038/s41586-025-08800-x
 3. 《《自然·医学》2025 CRHCP随访：控制高血压可显著降低全因痴呆风险》 — CRHCP Trial, Nature Medicine (2025) | https://doi.org/10.1038/s41591-025-03616-8
 4. 《认知功能下降的早期信号》 — 阿尔茨海默病科普共识
-5. 《《柳叶刀》2021 BPLTTC荟萃分析：高龄老人规范降压同样获益》 — BPLTTC, The Lancet (2021) | https://doi.org/10.1016/S0140-6736(21)01921-8
-6. 《【The Lancet 2021 · 痴呆预防与认知健康】Alzheimer's disease》 — The Lancet (2021) · 被引 4669 | https://doi.org/10.1016/s0140-6736(20)32205-4
-7. 《【The Lancet 2022 · 痴呆预防与认知健康】Estimation of the global prevalence of dementia in 2019 and forecasted prevalence in 205》 — The Lancet (2022) · 被引 4550 | https://doi.org/10.1016/s2468-2667(21)00249-8

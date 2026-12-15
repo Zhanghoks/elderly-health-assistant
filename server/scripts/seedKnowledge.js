@@ -9,6 +9,7 @@ const DrugInfo = require('../models/DrugInfo');
 const knowledgeSeed = require('../data/knowledgeSeed');
 const journalEvidenceSeed = require('../data/journalEvidenceSeed');
 const { createKnowledge } = require('../services/knowledgeGovernanceService');
+const { inferSourceType } = require('../services/knowledgeQualityService');
 
 async function seedKnowledge() {
   try {
@@ -31,7 +32,7 @@ async function seedKnowledge() {
       }
       await createKnowledge({
         ...item,
-        sourceType: item.sourceType || (item.authority >= 3 ? 'guideline' : 'custom')
+        sourceType: item.sourceType || inferSourceType(item)
       }, { status: 'published', reason: item.seedReason });
       added++;
     }

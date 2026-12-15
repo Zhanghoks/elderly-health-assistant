@@ -5,9 +5,9 @@ const assert = require('assert/strict');
 
 const outputDir = path.resolve(__dirname, '../../verification');
 fs.mkdirSync(outputDir, { recursive: true });
-const sampleAudio = fs.readFileSync(path.join(outputDir, 'natural-voice-test.mp3'));
-const baseURL = process.env.PREVIEW_URL || 'http://localhost:7100';
-const browserPath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const sampleAudio = fs.readFileSync(path.join(__dirname, 'fixtures', 'natural-voice-test.mp3'));
+const baseURL = process.env.PREVIEW_URL || 'http://localhost:3000';
+const browserPath = process.env.PLAYWRIGHT_BROWSER_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 
 (async () => {
   const browser = await chromium.launch({ executablePath: browserPath, headless: true });
@@ -76,6 +76,37 @@ const browserPath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msed
   const speechRequests = [];
   let failNeural = false;
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.route('**/api/auth/current', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          _id: 'speech-test-user',
+          username: '语音测试员',
+          firstName: '语音',
+          role: 'user'
+        }
+      })
+    });
+  });
+  await page.route('**/api/speech/capabilities', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          available: false,
+          provider: 'tencent-cloud',
+          engine: '16k_zh_dialect',
+          maxAudioSeconds: 60,
+          fallback: 'browser-speech-recognition'
+        }
+      })
+    });
+  });
   await page.route('**/api/ai/ask', async (route) => {
     await route.fulfill({
       status: 200,
@@ -103,7 +134,7 @@ const browserPath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msed
 
   await page.goto(baseURL, { waitUntil: 'networkidle' });
   await page.locator('.app-sidebar').getByRole('button', { name: /AI 健康问答/ }).click();
-  await page.getByText('也可以点击“语音输入”', { exact: false }).waitFor();
+  await page.getByText('支持打字或下方', { exact: false }).waitFor();
 
   await page.getByRole('button', { name: '开始语音输入', exact: true }).click();
   await page.getByText('正在识别：血压高', { exact: false }).waitFor();
@@ -154,6 +185,21 @@ const browserPath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msed
   await page.setViewportSize({ width: 375, height: 812 });
   await page.waitForTimeout(400);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  if (overflow) {
+    const diagnostics = await page.evaluate(() => ({
+      documentWidth: document.documentElement.scrollWidth,
+      bodyWidth: document.body.scrollWidth,
+      viewportWidth: window.innerWidth,
+      offenders: [...document.querySelectorAll('body *')]
+        .map((element) => {
+          const rect = element.getBoundingClientRect();
+          return { tag: element.tagName, className: String(element.className || '').slice(0, 80), left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width) };
+        })
+        .filter((item) => item.right > window.innerWidth + 1)
+        .slice(0, 12)
+    }));
+    console.log('OVERFLOW_DIAGNOSTICS', JSON.stringify(diagnostics));
+  }
   assert.equal(overflow, false, '手机页面存在横向滚动');
   await page.screenshot({ path: path.join(outputDir, 'ai-speech-mobile.png'), fullPage: true });
   assert.deepEqual(pageErrors, []);

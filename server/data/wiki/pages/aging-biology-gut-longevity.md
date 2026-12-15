@@ -4,8 +4,8 @@ title: 《细胞》与《自然》衰老标志、肠道菌群与长寿营养
 category: 饮食营养
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 7
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 4
 ---
 
 # 《细胞》与《自然》衰老标志、肠道菌群与长寿营养
@@ -41,6 +41,3 @@ sourcesCount: 7
 2. 《《细胞》2022：营养与长寿综述——65岁以上老人需适度提高优质蛋白防衰弱》 — Longo & Anderson, Cell (2022) | https://doi.org/10.1016/j.cell.2022.04.002
 3. 《《自然·代谢》2021：健康老龄化与肠道菌群多样性及膳食纤维关联》 — Wilmanski & Gibbons et al., Nature Metabolism (2021) | https://doi.org/10.1038/s42255-021-00348-0
 4. 《《自然·医学》2025：促进健康老龄化的最佳膳食模式》 — Tessier & Hu et al., Nature Medicine (2025) | https://doi.org/10.1038/s41591-025-03570-5
-5. 《【Nature 2020 · 老年膳食营养与慢病饮食】Microbial bile acid metabolites modulate gut RORγ + regulatory T cell homeostasis》 — Nature (2020) · 被引 904 | https://doi.org/10.1038/s41586-019-1865-0
-6. 《【Nature 2019 · 衰老生物学与肠道菌群】TOX reinforces the phenotype and longevity of exhausted T cells in chronic viral infecti》 — Nature (2019) · 被引 886 | https://doi.org/10.1038/s41586-019-1326-9
-7. 《【Cell 2021 · 老年膳食营养与慢病饮食】Gut-microbiota-targeted diets modulate human immune status》 — Cell (2021) · 被引 1116 | https://doi.org/10.1016/j.cell.2021.06.019

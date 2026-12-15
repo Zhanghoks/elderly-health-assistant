@@ -155,7 +155,7 @@ exports.updateDietPlan = async (req, res) => {
       });
     }
 
-    const updatedPlan = await DietPlan.findByIdAndUpdate(id, updateData, { new: true });
+    const updatedPlan = await DietPlan.findByIdAndUpdate(id, updateData, { returnDocument: 'after' });
 
     res.status(200).json({
       success: true,

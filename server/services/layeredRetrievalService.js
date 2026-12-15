@@ -3,6 +3,7 @@ const { routeByIndex, normalizeQuery } = require('./indexLayerService');
 const { getWikiPage, ensureWikiReady } = require('./llmWikiService');
 const ragService = require('./ragService');
 const embeddingService = require('./embeddingService');
+const { getDocumentFilterForRisk, inferSourceType } = require('./knowledgeQualityService');
 
 const FINE_GRAINED_QUERY_PATTERN = /原文|指南怎么说|剂量|说明书|相互作用|具体吃多少|副作用|禁忌|多少毫克|几片/;
 
@@ -86,6 +87,7 @@ function buildLightweightWikiDocs(wikiPages) {
         category: page.category,
         source: item?.text || `康伴健康百科 · ${page.title}`,
         sourceUrl: item?.url || '',
+        sourceType: inferSourceType({ title, source: item?.text || page.title }),
         authority: page.authority || 3,
         riskLevel: page.riskLevel || 'normal',
         retrievalLayer: 'wiki'
@@ -95,9 +97,10 @@ function buildLightweightWikiDocs(wikiPages) {
   return docs;
 }
 
-function rankWikiSourceDocs(question, wikiPages, docByTitleOrDocs, precomputed = null) {
+function rankWikiSourceDocs(question, wikiPages, docByTitleOrDocs, precomputed = null, documentFilter = null) {
+  const applyFilter = (docs) => (documentFilter ? docs.filter(documentFilter) : docs);
   if (!wikiPages.length) return [];
-  if (!docByTitleOrDocs) return buildLightweightWikiDocs(wikiPages);
+  if (!docByTitleOrDocs) return applyFilter(buildLightweightWikiDocs(wikiPages));
 
   let docByTitle = docByTitleOrDocs;
   if (Array.isArray(docByTitleOrDocs)) {
@@ -107,7 +110,7 @@ function rankWikiSourceDocs(question, wikiPages, docByTitleOrDocs, precomputed =
       if (!docByTitle.has(doc.title)) docByTitle.set(doc.title, doc);
     }
   }
-  if (!docByTitle || !docByTitle.size) return buildLightweightWikiDocs(wikiPages);
+  if (!docByTitle || !docByTitle.size) return applyFilter(buildLightweightWikiDocs(wikiPages));
 
   const candidateTitles = [];
   const seen = new Set();
@@ -119,12 +122,12 @@ function rankWikiSourceDocs(question, wikiPages, docByTitleOrDocs, precomputed =
       }
     }
   }
-  if (!candidateTitles.length) return buildLightweightWikiDocs(wikiPages);
+  if (!candidateTitles.length) return applyFilter(buildLightweightWikiDocs(wikiPages));
 
   const qTerms = extractCoreTerms(precomputed?.normalizedQuery || question, Boolean(precomputed?.normalizedQuery));
   const qTokens = precomputed?.queryTokens || [...new Set(ragService.tokenize(normalizeQuery(question)))];
 
-  return candidateTitles
+  return applyFilter(candidateTitles
     .map((title) => {
       const doc = docByTitle.get(title);
       const docText = `${doc.title} ${(doc.tags || []).join(' ')} ${doc.content}`.toLowerCase();
@@ -139,7 +142,7 @@ function rankWikiSourceDocs(question, wikiPages, docByTitleOrDocs, precomputed =
       score += (doc.authority || 1) * 0.4;
       return { ...doc, score, retrievalLayer: 'wiki' };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score));
 }
 
 function decideCascade({ mode, riskLevel, indexResult, wikiPages, coverageScore, question }) {
@@ -196,6 +199,7 @@ function decideCascade({ mode, riskLevel, indexResult, wikiPages, coverageScore,
 
 async function retrieveLayered(question, { mode = 'layered', riskLevel = 'normal', topN = 3 } = {}) {
   const totalStartedAt = performance.now();
+  const documentFilter = getDocumentFilterForRisk(riskLevel);
   await ensureWikiReady();
 
   // -------- Layer 1: Index 索引路由 --------
@@ -254,6 +258,7 @@ async function retrieveLayered(question, { mode = 'layered', riskLevel = 'normal
   if (cascade.escalateToRag) {
     for (const doc of ragDocs) {
       if (!doc || !doc.title || seenTitles.has(doc.title)) continue;
+      if (documentFilter && !documentFilter(doc)) continue;
       seenTitles.add(doc.title);
       mergedDocs.push(doc);
       if (mergedDocs.length >= targetCount) break;
@@ -266,11 +271,12 @@ async function retrieveLayered(question, { mode = 'layered', riskLevel = 'normal
       queryTokens: layer1Result.queryTokens
     };
     const wikiSourceDocs = (!cascade.escalateToRag && !cachedRagIndex)
-      ? rankWikiSourceDocs(question, wikiPages, null, precomputed)
-      : rankWikiSourceDocs(question, wikiPages, (cachedRagIndex || await ragService.loadIndex()).docByTitle, precomputed);
+      ? rankWikiSourceDocs(question, wikiPages, null, precomputed, documentFilter)
+      : rankWikiSourceDocs(question, wikiPages, (cachedRagIndex || await ragService.loadIndex()).docByTitle, precomputed, documentFilter);
 
     for (const doc of wikiSourceDocs) {
       if (!doc || !doc.title || seenTitles.has(doc.title)) continue;
+      if (documentFilter && !documentFilter(doc)) continue;
       seenTitles.add(doc.title);
       mergedDocs.push(doc);
       if (mergedDocs.length >= targetCount) break;

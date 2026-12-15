@@ -1,0 +1,18 @@
+[
+  {
+    "source": "window-error",
+    "name": "Error",
+    "fingerprint": "882581b0",
+    "route": "/login",
+    "release": "development",
+    "occurredAt": 1797335763869
+  },
+  {
+    "source": "unhandled-rejection",
+    "name": "Error",
+    "fingerprint": "0cc4b918",
+    "route": "/login",
+    "release": "development",
+    "occurredAt": 1797335764379
+  }
+]

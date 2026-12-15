@@ -4,6 +4,7 @@
 // 百题：node scripts/evaluateAblation.js --set=100 --rounds=3
 const fs = require('fs');
 const path = require('path');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 const mongoose = require('mongoose');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
@@ -267,7 +268,7 @@ function escapeCell(value) {
   }
 
   const outputName = USE_100 ? '100题评测报告.md' : '检索消融实验报告.md';
-  const outputPath = path.join(__dirname, '../../docs', outputName);
+  const outputPath = resolveTestReportPath(__dirname, outputName);
   fs.writeFileSync(outputPath, `${report.join('\n')}\n`, 'utf8');
   console.log(JSON.stringify({
     set: SET_LABEL,

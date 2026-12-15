@@ -84,7 +84,7 @@ exports.updateReminder = async (req, res) => {
     const reminder = await Medication.findOneAndUpdate(
       { _id: id, userId: req.user.userId },
       updatedData,
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!reminder) return res.status(404).json({ success: false, message: '未找到该用药提醒' });
     res.json({ success: true, message: '更新成功', data: reminder });
@@ -106,7 +106,7 @@ exports.deleteReminder = async (req, res) => {
     const reminder = await Medication.findOneAndUpdate(
       { _id: id, userId: req.user.userId },
       { isActive: false },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!reminder) return res.status(404).json({ success: false, message: '未找到该用药提醒' });
     res.json({ success: true, message: '删除成功' });

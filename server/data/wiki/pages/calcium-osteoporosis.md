@@ -4,8 +4,8 @@ title: 补钙、维生素D与骨质疏松预防
 category: 骨骼健康
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 6
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 3
 ---
 
 # 补钙、维生素D与骨质疏松预防
@@ -45,6 +45,3 @@ sourcesCount: 6
 1. 《老年人补钙与维生素D》 — 《原发性骨质疏松症诊疗指南》科普要点
 2. 《骨质疏松的预防要点》 — 《原发性骨质疏松症诊疗指南》
 3. 《《柳叶刀》2019：骨质疏松症的骨折风险评估与长期规范防治》 — Compston et al., The Lancet (2019) | https://doi.org/10.1016/S0140-6736(18)32112-3
-4. 《【The Lancet 2019 · 骨质疏松与跌倒预防】Global, regional, and national burden of traumatic brain injury and spinal cord injury,》 — The Lancet (2019) · 被引 1636 | https://doi.org/10.1016/s1474-4422(18)30415-0
-5. 《【The Lancet 2018 · 骨质疏松与跌倒预防】What low back pain is and why we need to pay attention》 — The Lancet (2018) · 被引 3352 | https://doi.org/10.1016/s0140-6736(18)30480-x
-6. 《【The Lancet 2021 · 骨质疏松与跌倒预防】Global, regional, and national burden of bone fractures in 204 countries and territories》 — The Lancet (2021) · 被引 1056 | https://doi.org/10.1016/s2666-7568(21)00172-0

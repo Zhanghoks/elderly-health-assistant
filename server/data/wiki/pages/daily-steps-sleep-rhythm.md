@@ -4,8 +4,8 @@ title: 《柳叶刀》每日最佳步数与《自然》黄金7小时睡眠
 category: 运动指导
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 7
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 4
 ---
 
 # 《柳叶刀》每日最佳步数与《自然》黄金7小时睡眠
@@ -46,6 +46,3 @@ sourcesCount: 7
 2. 《《自然·衰老》2022：中老年人每晚约7小时规律睡眠最利于认知与心理健康》 — Li, Sahakian & Feng et al., Nature Aging (2022) | https://doi.org/10.1038/s43587-022-00210-2
 3. 《《自然·通讯》2021：中老年长期睡眠不足（≤6小时）增加痴呆风险》 — Sabia et al., Nature Communications (2021) | https://doi.org/10.1038/s41467-021-22354-2
 4. 《《自然·医学》2022：日常零散高强度微活动（VILPA）降低心血管死亡风险》 — Stamatakis et al., Nature Medicine (2022) | https://doi.org/10.1038/s41591-022-02100-x
-5. 《【The Lancet 2018 · 肌少症与老年衰弱干预】Development and validation of a Hospital Frailty Risk Score focusing on older people in》 — The Lancet (2018) · 被引 1369 | https://doi.org/10.1016/s0140-6736(18)30668-8
-6. 《【The Lancet 2018 · 糖尿病与血糖代谢】Frailty and pre-frailty in middle-aged and older adults and its association with multimo》 — The Lancet (2018) · 被引 1083 | https://doi.org/10.1016/s2468-2667(18)30091-4
-7. 《【Nature 2018 · 老年科学运动与步数建议】Facing up to the global challenges of ageing》 — Nature (2018) · 被引 1183 | https://doi.org/10.1038/s41586-018-0457-8

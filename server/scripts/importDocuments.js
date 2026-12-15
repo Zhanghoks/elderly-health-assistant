@@ -27,6 +27,7 @@ const { assessRisk, shouldExcludeCMedQA } = require('../services/riskService');
 const { chunkText, contentHash, DedupIndex } = require('../services/chunkService');
 const { readCMedQAPairs } = require('../services/cmedqaService');
 const { initialGovernance, record } = require('../services/knowledgeGovernanceService');
+const { HIGH_RISK_SOURCE_TYPES, validateQualityMetadata, toDate } = require('../services/knowledgeQualityService');
 
 // ---------- 参数解析 ----------
 function parseArgs() {
@@ -46,6 +47,11 @@ function parseArgs() {
     chunkSize: positiveInt('chunk', 256),
     profile: get('profile', ''),
     sourceType: get('source-type', 'custom'),
+    sourcePublisher: get('publisher', ''),
+    sourcePublishedAt: get('source-date', ''),
+    applicableScope: get('applicable-scope', ''),
+    sourceUrl: get('source-url', ''),
+    nextReviewAt: get('next-review', ''),
     authority: positiveInt('authority', 1),
     category: get('category', '预防保健'),
     limit: limitValue ? positiveInt('limit', 1) : Infinity,
@@ -69,6 +75,30 @@ async function main() {
   const isFullCMedQA = opts.profile === 'cmedqa'
     && fs.existsSync(path.join(dirPath, 'question.csv'))
     && fs.existsSync(path.join(dirPath, 'answer.csv'));
+  const effectiveSourceType = opts.profile === 'cmedqa' ? 'community_qa' : opts.sourceType;
+  const importMetadata = {
+    sourceType: effectiveSourceType,
+    sourcePublisher: opts.profile === 'cmedqa' ? 'CMedQA2 社区问答' : opts.sourcePublisher,
+    sourcePublishedAt: opts.sourcePublishedAt,
+    applicableScope: opts.profile === 'cmedqa'
+      ? '网友经验分享，仅用于口语化问法参考，不作为医疗建议'
+      : opts.applicableScope,
+    sourceUrl: opts.sourceUrl,
+    nextReviewAt: opts.nextReviewAt
+  };
+  if (effectiveSourceType !== 'community_qa' && HIGH_RISK_SOURCE_TYPES.has(effectiveSourceType)) {
+    const issues = validateQualityMetadata({
+      ...importMetadata,
+      source: '批量导入',
+      sourcePublishedAt: toDate(opts.sourcePublishedAt),
+      nextReviewAt: toDate(opts.nextReviewAt)
+    });
+    if (issues.length) {
+      console.error(`❌ 权威来源批量导入前需要完整来源元数据：${issues.join('；')}`);
+      console.error('请补充 --publisher、--source-date、--applicable-scope、--next-review、--source-url 后重试。');
+      process.exit(1);
+    }
+  }
   const files = isFullCMedQA
     ? ['question.csv + answer.csv']
     : fs.readdirSync(dirPath).filter((f) => /\.(txt|md)$/i.test(f));
@@ -165,7 +195,12 @@ async function main() {
         content,
         category: opts.category,
         source: unit.source,
-        sourceType: opts.sourceType,
+        sourceType: effectiveSourceType,
+        sourcePublisher: importMetadata.sourcePublisher,
+        sourcePublishedAt: toDate(importMetadata.sourcePublishedAt),
+        applicableScope: importMetadata.applicableScope,
+        sourceUrl: importMetadata.sourceUrl,
+        nextReviewAt: toDate(importMetadata.nextReviewAt),
         authority: opts.authority,
         riskLevel,
         contentHash: contentHash(content),
@@ -199,7 +234,7 @@ async function main() {
     await record({
       action: 'import',
       reason: '批量文档导入',
-      metadata: { directory: opts.dir, profile: opts.profile, sourceType: opts.sourceType, chunkSize: opts.chunkSize, ...stats, riskDist }
+      metadata: { directory: opts.dir, profile: opts.profile, sourceType: effectiveSourceType, chunkSize: opts.chunkSize, ...stats, riskDist }
     });
     const total = await Knowledge.countDocuments({});
     console.log(`\n✅ 知识库当前共 ${total} 条`);

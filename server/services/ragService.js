@@ -13,6 +13,7 @@ const knowledgeSeed = require('../data/knowledgeSeed');
 const journalEvidenceSeed = require('../data/journalEvidenceSeed');
 const { assessRisk } = require('./riskService');
 const vectorService = require('./vectorService');
+const { getDocumentFilterForRisk, inferSourceType } = require('./knowledgeQualityService');
 
 // ---------- 分词 ----------
 // 中文按 单字+二元组（bigram）切分，英文/数字按词切分；零依赖，对中文短文本效果稳定
@@ -132,11 +133,12 @@ function expandSafetyQuery(question) {
   return q;
 }
 
-function scorePostingList(scores, list, idf, index) {
+function scorePostingList(scores, list, idf, index, documentFilter = null) {
   const docNorm = index.docNorm;
   for (let k = 0; k < list.length; k++) {
     const encoded = list[k];
     const i = Math.floor(encoded / TF_SCALE);
+    if (documentFilter && !documentFilter(index.docs[i])) continue;
     const f = encoded % TF_SCALE;
     const norm = docNorm
       ? docNorm[i]
@@ -147,7 +149,7 @@ function scorePostingList(scores, list, idf, index) {
 }
 
 // 仅对包含查询词的文档计算 BM25；支持由 Layer 1 Index 引导的分类剪枝倒排检索。
-function bm25Search(index, question, topK = 20, scopeHints = null) {
+function bm25Search(index, question, topK = 20, scopeHints = null, { documentFilter = null } = {}) {
   const queryTokens = [...new Set(tokenize(expandSafetyQuery(question)))];
   const scores = new Map();
 
@@ -172,16 +174,17 @@ function bm25Search(index, question, topK = 20, scopeHints = null) {
 
       for (const cat of scopedCats) {
         const catList = index.categoryPostings.get(cat)?.get(term);
-        if (catList && catList.length) scorePostingList(scores, catList, idf, index);
+        if (catList && catList.length) scorePostingList(scores, catList, idf, index, documentFilter);
       }
       if (includeEmergency) {
         const emList = index.emergencyPostings.get(term);
         if (emList && emList.length) {
           const docNorm = index.docNorm;
           for (let k = 0; k < emList.length; k++) {
-            const encoded = emList[k];
-            const i = Math.floor(encoded / TF_SCALE);
-            if (catSet.has(index.docs[i].category)) continue;
+              const encoded = emList[k];
+              const i = Math.floor(encoded / TF_SCALE);
+              if (documentFilter && !documentFilter(index.docs[i])) continue;
+              if (catSet.has(index.docs[i].category)) continue;
             const f = encoded % TF_SCALE;
             const norm = docNorm
               ? docNorm[i]
@@ -203,7 +206,7 @@ function bm25Search(index, question, topK = 20, scopeHints = null) {
       const idf = index.idfMap
         ? index.idfMap.get(term)
         : Math.log((index.N - list.length + 0.5) / (list.length + 0.5) + 1);
-      scorePostingList(scores, list, idf, index);
+      scorePostingList(scores, list, idf, index, documentFilter);
     }
   }
 
@@ -326,6 +329,7 @@ function buildSeedFallbackDocs() {
   return [...knowledgeSeed, ...journalEvidenceSeed].map((doc, idx) => ({
     _id: `seed-${idx + 1}`,
     ...doc,
+    sourceType: doc.sourceType || inferSourceType(doc),
     riskLevel: doc.riskLevel || assessRisk(`${doc.title} ${doc.content}`).riskLevel,
     status: 'published'
   }));
@@ -376,18 +380,23 @@ function reciprocalRankFusion(keywordDocs, vectorDocs, topK = 20) {
 
 // mode：vector / rag / rag_rerank / hybrid / hybrid_rerank；默认仍沿用现有关键词基线。
 async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN = 3, riskLevel, scopeHints = null } = {}) {
+  const documentFilter = getDocumentFilterForRisk(riskLevel);
   if (mode === 'vector') {
-    return vectorService.vectorSearch(question, { topK: Math.max(topK, topN), topN });
+    return vectorService.vectorSearch(question, {
+      topK: Math.max(topK, topN),
+      topN,
+      documentFilter
+    });
   }
 
   const isHybrid = mode === 'hybrid' || mode === 'hybrid_rerank';
   const vectorPromise = isHybrid
-    ? vectorService.vectorSearch(question, { topK, topN: topK })
+    ? vectorService.vectorSearch(question, { topK, topN: topK, documentFilter })
     : null;
   const index = await loadIndex();
   if (!index.N) return [];
 
-  const candidates = bm25Search(index, question, topK, scopeHints);
+  const candidates = bm25Search(index, question, topK, scopeHints, { documentFilter });
   if (mode === 'rag') return candidates.slice(0, topN);
   if (mode === 'rag_rerank') return rerank(question, candidates, topN, riskLevel, scopeHints);
 
@@ -413,7 +422,16 @@ async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN =
 function buildContextText(docs) {
   if (!docs || !docs.length) return '';
   return docs
-    .map((d, i) => `【知识${i + 1}】（来源：${d.source || '知识库'}）${d.title}\n${d.content}`)
+    .map((d, i) => {
+      const publishedYear = d.sourcePublishedAt ? new Date(d.sourcePublishedAt).getFullYear() : null;
+      const sourceParts = [
+        d.source,
+        d.sourcePublisher,
+        publishedYear ? `${publishedYear}年` : '',
+        d.applicableScope ? `适用范围：${d.applicableScope}` : ''
+      ].filter(Boolean);
+      return `【知识${i + 1}】（来源：${sourceParts.join('；') || '知识库'}）${d.title}\n${d.content}`;
+    })
     .join('\n\n');
 }
 
@@ -441,7 +459,12 @@ function toSources(docs) {
     id: d._id,
     title: d.title,
     category: d.category,
-    source: d.source
+    source: d.source,
+    sourceType: d.sourceType,
+    sourcePublisher: d.sourcePublisher,
+    sourcePublishedAt: d.sourcePublishedAt,
+    applicableScope: d.applicableScope,
+    reviewStatus: d.reviewStatus
   }));
 }
 

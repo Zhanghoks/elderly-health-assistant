@@ -1,530 +1,204 @@
-# 老年人健康智能助手
+# 康伴 · 老年人健康智能助手
 
-这是一个为老年人设计的健康管理助手，集成了用药管理、饮食建议和运动指导三大核心功能模块，并通过DeepSeek AI提供智能决策支持。
+面向老年人的健康管理助手，提供 AI 健康问答、用药安全、饮食与运动管理、健康宣教和知识审核治理。项目采用 React + Vite 前端、Node.js + Express 后端，MongoDB 可选：未连接数据库时自动进入本地演示模式，三层知识检索仍可使用。
 
-## 🎯 项目概述
+> 最近更新：2026-12-15。工程机制已经过测试，但医学内容审核、真实老年用户验证和真实方言／噪声语音测评仍需外部条件，详见[已知限制](#已知限制与证据边界)。
 
-本项目致力于为老年人提供安全、便捷、智能的健康管理解决方案。通过React前端和Node.js后端，结合MongoDB数据库和DeepSeek AI技术，打造一个完整的健康生态系统。
+## 当前能力
 
-## 📁 项目结构
+- **AI 健康问答**：Index 索引 → LLM Wiki 专题 → RAG 原文的三层级联；支持多轮对话、来源展示、触发式下钻和本地降级。
+- **高风险安全链路**：先做三级风险分流和安全审核，再持久化、返回和语音播报；紧急问题、心理危机和高风险用药有独立处理路径。
+- **心理危机承接**：识别显式与部分间接危机表达；同一会话后续轮次保持危机分流，并提供 120／110 和国家统一心理援助热线 12356。
+- **语音交互**：可接入腾讯云一句话识别（官方平台，支持多方言引擎）；未配置密钥或识别失败时按“官方识别 → 浏览器语音识别 → 文字输入”降级。播报优先使用自然语音，失败时切换系统语音。
+- **知识治理**：草稿、双人复核、发布、停用、版本链、审计；新增来源分层、发布机构、来源发布日期、适用范围和下次复审日期校验。
+- **适老化**：游客模式、大字模式、减少动态效果、三维宣教降级、移动端布局和语音识别结果确认后才发送。
+- **工程保障**：Vite 构建、自动化单元测试、Playwright 交互校验、错误上报（不发送健康正文）、预览进程有限自动恢复。
 
-```
+## 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 前端 | React 18、Vite 8、Ant Design 5、React Router 7、Recharts、Three.js、Vitest |
+| 后端 | Node.js 22.12+（推荐 24 LTS）、Express 4.22、Mongoose 9、JWT、helmet、express-rate-limit |
+| 数据 | MongoDB 可选；本地演示模式无需数据库；可选本地 BGE 嵌入服务 |
+| 语音 | 腾讯云一句话识别（可选，官方接口）；`msedge-tts` 为过渡性自然语音合成，失败时系统语音兜底 |
+| 测试与验证 | Node 内置测试运行器、Vitest、Playwright（Windows 默认使用本机 Edge） |
+
+## 目录
+
+```text
 elderly-health-assistant/
-├── client/                           # 前端应用（React + Ant Design）
-│   ├── public/
-│   │   └── index.html
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── common/              # 公共组件
-│   │   │   │   ├── Header.js
-│   │   │   │   ├── Footer.js
-│   │   │   │   └── Sidebar.js
-│   │   │   ├── medication/          # 用药管理组件 ✅ 已完成
-│   │   │   │   ├── MedicationReminder.js
-│   │   │   │   ├── DrugInfo.js
-│   │   │   │   └── MedicationAdvice.js
-│   │   │   ├── diet/                # 饮食管理组件
-│   │   │   │   ├── DietPlan.js
-│   │   │   │   └── NutritionTracker.js
-│   │   │   └── exercise/            # 运动管理组件 ✅ 已完成
-│   │   │       ├── ExercisePlan.js
-│   │   │       └── ExerciseTracker.js
-│   │   ├── App.js
-│   │   ├── App.css
-│   │   ├── index.js
-│   │   └── index.css
-│   ├── package.json
-│   └── package-lock.json
-│
-├── server/                           # 后端服务（Express + MongoDB）
-│   ├── config/                       # 配置文件
-│   │   ├── db.js
-│   │   └── deepseek.js
-│   ├── controllers/                  # 业务逻辑控制器
-│   │   ├── aiController.js
-│   │   ├── authController.js
-│   │   ├── medicationController.js   # ✅ 已完成（8个接口）
-│   │   ├── dietController.js
-│   │   └── exerciseController.js
-│   ├── models/                       # 数据模型
-│   │   ├── User.js
-│   │   ├── HealthProfile.js
-│   │   ├── Medication.js             # ✅ MongoDB Schema
-│   │   ├── DrugInfo.js               # ✅ MongoDB Schema
-│   │   ├── DietPlan.js
-│   │   └── ExercisePlan.js
-│   ├── routes/                       # API路由
-│   │   ├── authRoutes.js
-│   │   ├── medicationRoutes.js       # ✅ 8条RESTful路由
-│   │   ├── dietRoutes.js
-│   │   ├── exerciseRoutes.js
-│   │   └── aiRoutes.js
-│   ├── scripts/
-│   │   └── seedDrugData.js           # ✅ 数据库初始化脚本
-│   ├── utils/
-│   │   ├── helpers.js
-│   │   └── validators.js
-│   ├── .env                          # 环境配置
-│   ├── server.js
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── MEDICATION_MODULE_GUIDE.md    # ✅ 用药模块详细指南
-│   └── README.md
-│
-├── MEDICATION_IMPLEMENTATION_REPORT.md  # ✅ 用药模块完整实现报告（351行）
-├── DIET_IMPLEMENTATION_REPORT.md        # ✅ 饮食模块完整实现报告（466行）
-├── DIET_QUICK_START.md                 # ✅ 饮食模块快速开始指南（358行）
-├── TESTING_GUIDE.md                    # ✅ 饮食模块完整测试指南（449行）
-├── QUICK_REFERENCE.md                   # ✅ API快速参考指南（273行）
-├── ACCEPTANCE_CHECKLIST.md              # ✅ 功能验收清单（374行）
-├── BUG_FIX_REPORT.md                   # ✅ Bug 修复报告（312行）
-├── quick-start.js                       # ✅ 快速启动脚本（131行）
-├── 项目启动指南.md
-├── 项目计划书.md
-└── README.md                            # 本文件
+├── client/                 React + Vite 前端（源码在 src/，JSX 文件使用 .jsx）
+├── server/                 Express API、知识检索、安全审核、语音识别适配
+├── docs/                   当前说明、验证报告、历史设计与周报材料
+├── deploy/                 Nginx、PM2、部署脚本与环境模板
+├── verification/           本机运行产物（默认不进入版本库）
+├── quick-start.js          兼容入口，等价于 npm run dev
+└── package.json            统一启动、构建和测试入口
 ```
 
-## 🛠️ 技术栈
+## 快速开始
 
-### 前端
-- **React** 18.2.0 - 用户界面框架
-- **Ant Design** 5.10.0 - ✅ UI组件库
-- **Axios** 1.6.0 - ✅ HTTP客户端
-- **Day.js** 1.11.10 - ✅ 日期处理库
-- **Recharts** 2.10.0 - ✅ 数据可视化图表库
-
-### 后端
-- **Node.js** - 运行环境
-- **Express.js** 4.18.2 - Web框架
-- **MongoDB** 7.5.0 - ✅ 数据库
-- **Redis** 4.6.7 - 缓存服务
-- **Axios** 1.6.0 - ✅ HTTP客户端
-- **DeepSeek API** - ✅ AI服务
-
-### DevTools
-- **Nodemon** 3.0.1 - 开发工具
-
-## ⚡ 核心功能
-
-### 1. 运动智能指导 ✅ 已完成
-- 个性化运动计划制定
-- 运动数据实时追踪
-- 运动统计与分析
-
-### 2. 饮食智能管理 ✅ 已完成
-- **饮食计划制定** - 创建、管理、编辑个性化饮食计划
-  - 详细的四餐营养数据（早餐、午餐、晚餐、加餐）
-  - 支持热量、蛋白质、脂肪、碳水等营养素追踪
-  - 自定义热量目标设置
-  - 计划列表展示、编辑、删除
-
-- **营养摄入追踪** - 实时监控营养摄入情况
-  - 营养统计仪表板（热量、蛋白质、脂肪、碳水）
-  - 最近7天热量趋势图表
-  - 各餐次热量分布饼图
-  - 热量达成进度条
-  - 最新计划详情展示
-
-- **AI智能建议** - DeepSeek集成个性化饮食建议
-  - 基于当前营养摄入生成建议
-  - 考虑用户饮食偏好
-  - 实时建议生成
-
-**API端点:** 6个RESTful接口
-```
-POST   /api/diet/plans              # 创建饮食计划
-GET    /api/diet/plans              # 获取计划列表
-PUT    /api/diet/plans/:id          # 更新计划
-DELETE /api/diet/plans/:id          # 删除计划
-GET    /api/diet/nutrition-stats    # 获取营养统计
-POST   /api/diet/advice             # 获取AI建议
-```
-
-### 4. 智能助手 🚧 开发中
-- 智能问答系统
-- 语音识别支持
-- ~~图像识别~~ (已移除)
-
-### 5. 用户认证系统 ✅ 已完成
-- **用户注册** - 安全的密码加密和验证
-  - 用户信息完整性验证
-  - 邮箱唯一性检查
-  - bcryptjs 密码加密 (salt=10)
-  
-- **用户登录** - JWT Token 认证
-  - 7天有效期 Token
-  - 自动登录状态管理
-  - Token 过期自动跳转登录
-  
-- **用户资料管理** - 个人信息和密码修改
-  - 用户基本信息编辑
-  - 安全的密码修改流程
-  - 个人资料展示
-  
-- **访问控制** - 路由和 API 保护
-  - 受保护路由自动重定向
-  - 所有 API 端点 JWT 验证
-  - 多用户数据完全隔离
-
-**API端点:** 7个RESTful接口
-```
-POST   /api/auth/register              # 用户注册
-POST   /api/auth/login                 # 用户登录
-GET    /api/auth/current-user          # 获取当前用户
-GET    /api/auth/profile               # 获取用户资料
-PUT    /api/auth/profile               # 更新用户资料
-POST   /api/auth/change-password       # 修改密码
-POST   /api/auth/logout                # 登出
-```
-
-## ✨ 技术亮点
-
-1. **前后端分离**: 完整的 REST API 设计，便于扩展和维护
-2. **AI 集成**: DeepSeek API 实现智能建议
-3. **数据可视化**: Recharts 专业的图表展示
-4. **响应式设计**: Ant Design 组件库保证多设备适配
-5. **用户认证系统**: JWT Token + bcryptjs 密码加密，支持多用户
-6. **数据隔离**: 基于 userId 的数据查询隔离，完全的多用户支持
-7. **超时防护**: 数据库不可用时，添加了5秒超时防护，返回正常响应
-8. **容错机制**: 数据库异常时返回空数据，应用继续运行而不是崩溃
-
-## 📚 应用容错机制
-
-### 什么是容错防护
-- 当 MongoDB 数据库不可用时，API 会启动容错机制，返回标准格式的空数据
-- 前端显示空数据界面，用户体验友好，无红色错误提示
-- 配置数据库后，应用会自动使用真实数据，无需代码修改
-- 详情参考：[BUG_FIX_REPORT.md](./BUG_FIX_REPORT.md) 中的"修复原理"部分
-
-## 🐛 已知问题与解决方案
-
-### 1. 营养统计超时 (MongoDB 未连接) - ✅ 已解决
-**问题**: 当 MongoDB 数据库未运行时，获取营养统计会监时超时。
-
-**解决方案**: 
-- ✅ 已修复: 添加了5秒超时防护，数据库不可用时返回空数据。
-- ✅ 已完成: MongoDB 8.2 于 2025-12-23 成功安装且数据库已连接。
-- **当前状态**: 数据正常保存到 MongoDB 数据库中，不再使用容错机制。
-详见 [BUG_FIX_REPORT.md](./BUG_FIX_REPORT.md) 的"后续配置 MongoDB"部分。
-
-### 2. 前端组件缺少认证检查 - ✅ 已解决
-**问题**: 某些前端组件在页面加载时未检查用户认证状态，导致无法获取用户信息。
-
-**解决方案**:
-- ✅ 已修复: DietPlan.js、NutritionTracker.js、ExerciseTracker.js、MedicationReminder.js
-- ✅ 添加了 useAuth Hook 和用户检查
-- ✅ 移除了硬编码的 'default-user' userId
-- **当前状态**: 所有组件都支持多用户数据隔离
-
-## 🚀 快速开始
-
-### 前置要求
-- Node.js >= 14.0.0
-- MongoDB 8.2 (已配置，服务运行中)
-- DeepSeek API Key
-
-### 创建管理员账号（首次使用）
+环境要求：Node.js **22.12+**（推荐 24 LTS）。仓库提供 `.nvmrc`，可使用 `nvm use`。
 
 ```bash
-cd server
-node scripts/createAdmin.js
+# 1. 安装依赖（项目根目录没有锁文件，分别安装）
+npm ci --prefix client
+npm ci --prefix server
+
+# 2. 可选：复制环境变量模板并填写
+#    Windows PowerShell: Copy-Item server/.env.example server/.env
+#    macOS/Linux:       cp server/.env.example server/.env
+
+# 3. 一条命令启动前端、后端并检测本机 MongoDB
+npm run dev
 ```
 
-这会创建一个超级管理员账号：
-- 用户名: `admin`
-- 密码: `Admin@12345`
+默认地址：
 
-### 一键启动（推荐）
+- 前端：<http://localhost:3000>
+- 后端（仅本机）：<http://127.0.0.1:5000>
+- 健康检查：<http://127.0.0.1:5000/api/health>
+
+未安装 MongoDB 时，后端会进入本地演示模式。需要局域网访问时显式开启：
 
 ```bash
-# 终端1: 启动后端 (http://localhost:5000)
-cd server
-npm start
-
-# 终端2: 启动前端 (http://localhost:3000)
-cd client
-npm start
+node client/scripts/dev.js --host 0.0.0.0
 ```
 
-然后用上面创建的 admin 账号登录即可
-
-### 手动安装依赖
+生产构建：
 
 ```bash
-# 安装前端依赖
-cd client
-npm install
-cd ..
-
-# 安装后端依赖
-cd server
-npm install
-cd ..
+npm run build                    # 输出到 client/dist
+npm --prefix client run preview  # Vite 预览，默认 4173，/api 仍代理到后端
 ```
 
-### 初始化数据库（可选）
+`client/scripts/dev.js` 默认只监听 `127.0.0.1`，会复用已运行的后端并对其不做管理；后端或前端异常退出时最多自动重启 3 次（60 秒窗口内），详见 [部署说明](deploy/部署指南.md)。
+
+## 环境变量
+
+完整模板见 [server/.env.example](server/.env.example) 和 [client/.env.example](client/.env.example)。常见配置：
+
+| 变量 | 说明 |
+|---|---|
+| `PORT` | 后端端口，默认 5000 |
+| `HOST` | 后端监听地址，默认 `127.0.0.1`；Nginx/Vite 代理即可，确需远程直连 API 时才设 `0.0.0.0` |
+| `MONGODB_URI` | MongoDB 地址；未启动/未安装时使用本地演示模式 |
+| `JWT_SECRET` | 生产环境必须提供不少于 16 位的随机密钥 |
+| `DEEPSEEK_API_KEY` | AI 问答可选；未配置时使用本地检索降级 |
+| `EMBEDDING_SERVICE_URL` | 本地 BGE 嵌入服务地址（向量检索需要） |
+| `TENCENTCLOUD_SECRET_ID` / `TENCENTCLOUD_SECRET_KEY` | 可选，腾讯云官方语音识别密钥；只在服务端读取 |
+| `TENCENT_ASR_ENGINE` | 可选，`16k_zh_dialect`（默认，多方言）、`16k_zh_medical`、`16k_zh`、`16k_yue`、`16k_zh-PY` |
+| `HIGH_RISK_REQUIRE_APPROVED` | `true` 时高风险问答只允许双人复核通过的权威来源；当前未完成医学复核期间默认 `false` |
+| `CORS_ORIGIN` | 跨域白名单，逗号分隔；开发预览由启动脚本自动配置 |
+
+`client/.env` 只需要在前后端不同源部署时设置 `VITE_API_URL`；默认同源或通过 Vite 代理访问 `/api`。
+
+## 语音识别与方言
+
+官方平台接入说明与测试结果见 [语音识别与测试报告](docs/语音识别与测试报告.md)。
+
+- 后端新增 `GET /api/speech/capabilities`（需登录）和 `POST /api/speech/recognize`（需登录、限流，最大约 60 秒 WAV）。
+- 前端把浏览器录音转成 16k 单声道 16 位 WAV 后上传，不在前端暴露密钥。
+- 多方言能力使用平台引擎，不在项目内自建方言模型；热词表用于血压、血糖、常用药名等健康术语。
+- 未配置密钥时，界面自动使用浏览器语音识别；浏览器也不支持时保留文字输入。
+
+## 知识质量治理
+
+- 来源分层包括：官网/官方机构、指南/共识、同行评议研究、药品说明书、开放数据集、社区问答、自定义资料。
+- 知识审核通过和发布前，服务端要求来源、发布机构、来源发布日期、适用范围和下次复审日期完整；官方/指南/同行评议还要求可核验的 http(s) 链接。
+- 高风险与紧急问答默认只允许权威来源层，排除社区问答、开放数据集和自定义资料；没有合格来源时返回保守安全回复，而不是让模型自由补全。
+- 可通过 `HIGH_RISK_REQUIRE_APPROVED=true` 进一步限定为“已双人审核通过”。存量医学复核尚未完成，默认未开启此更严格模式。
+- `sourceType` 仍保留兼容值，页面与校验使用同一套分层常量。存量 CMedQA 数据识别脚本见 [migrateKnowledgeSourceQuality.js](server/scripts/migrateKnowledgeSourceQuality.js)（默认演练）。
+
+## 测试与验证
 
 ```bash
-cd server
-# 添加示例药物数据（仅第一次需要）
-node scripts/seedDrugData.js
+npm test                              # 后端 Node 测试 + 前端 Vitest
+npm --prefix server run test          # 仅后端单元测试
+npm --prefix client test              # 仅前端单元测试
+npm --prefix client run build         # Vite 生产构建
 ```
 
-## 📚 文档
-
-### 核心文档
-| 文档 | 描述 | 行数 |
-|-----|-----|-----|
-| [DIET_IMPLEMENTATION_REPORT.md](./DIET_IMPLEMENTATION_REPORT.md) | 饮食模块完整实现报告 | 466行 |
-| [DIET_QUICK_START.md](./DIET_QUICK_START.md) | 饮食模块快速开始指南 | 358行 |
-| [TESTING_GUIDE.md](./TESTING_GUIDE.md) | 饮食模块完整测试指南 | 449行 |
-| [QUICK_REFERENCE.md](./QUICK_REFERENCE.md) | API快速参考指南 | 273行 |
-| [ACCEPTANCE_CHECKLIST.md](./ACCEPTANCE_CHECKLIST.md) | 功能验收清单 | 374行 |
-| [BUG_FIX_REPORT.md](./BUG_FIX_REPORT.md) | 营养统计超时 Bug 修复报告 | 312行 |
-| [server/MEDICATION_MODULE_GUIDE.md](./server/MEDICATION_MODULE_GUIDE.md) | 用药模块详细使用指南 | 272行 |
-
-### 认证系统相关
-- 后端 JWT 认证中间件: `server/middleware/auth.js`
-- 认证控制器: `server/controllers/authController.js` (8个函数)
-- 认证路由: `server/routes/authRoutes.js` (7个端点)
-- 前端认证工具: `client/src/utils/storage.js` (Token 存储)
-- 前端 API 拦截: `client/src/api/auth.js` (自动添加 Authorization header)
-- 认证上下文: `client/src/context/AuthContext.js` (全局状态管理)
-- 登录组件: `client/src/components/auth/Login.js`
-- 注册组件: `client/src/components/auth/Register.js`
-- 用户资料: `client/src/components/auth/UserProfile.js`
-- 受保护路由: `client/src/components/auth/ProtectedRoute.js`
-
-### 环境配置
-
-在 `server/.env` 文件中配置以下变量：
-
-```env
-# 服务器配置
-PORT=5000
-
-# 数据库配置
-MONGODB_URI=mongodb://localhost:27017/elderly_health_assistant
-REDIS_HOST=localhost
-REDIS_PORT=6379
-
-# DeepSeek API配置
-DEEPSEEK_API_KEY=your_api_key_here
-DEEPSEEK_API_URL=https://api.deepseek.com/v1
-DEEPSEEK_MODEL=deepseek-chat
-DEEPSEEK_TEMPERATURE=0.7
-DEEPSEEK_MAX_TOKENS=1000
-```
-
-## 🧪 API示例
-
-### 用户注册
+需要真实 MongoDB 的集成测试（建议使用独立测试库）：
 
 ```bash
-curl -X POST http://localhost:5000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "zhangsan",
-    "email": "zhangsan@example.com",
-    "password": "Password@123",
-    "firstName": "张",
-    "lastName": "三"
-  }'
+# 例：MONGODB_URI=mongodb://127.0.0.1:27018/elderly_health_test
+node server/scripts/testKnowledgeAccessControl.js
+node server/scripts/testKnowledgeGovernance.js   # 需要嵌入服务或测试桩
+node server/scripts/testHighRiskRetrieval.js
 ```
 
-### 用户登录
+浏览器验证脚本会读取 `PREVIEW_URL`、`PLAYWRIGHT_BROWSER_PATH`；UI 流程的登录验证还需要 `PREVIEW_USERNAME`、`PREVIEW_PASSWORD`，游客流程不需要账号：
 
 ```bash
-curl -X POST http://localhost:5000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "admin",
-    "password": "Admin@12345"
-  }'
-
-# 返回 Token
-# {"success":true,"data":{"user":{...},"token":"eyJhbGciOi..."}}
+PREVIEW_URL=http://localhost:3000 PREVIEW_USERNAME=demo PREVIEW_PASSWORD=123456 npm --prefix client run test:ui  # 本地演示模式默认账号
+PREVIEW_URL=http://localhost:3000 npm --prefix client run test:guest
+PREVIEW_URL=http://localhost:3000 npm --prefix client run test:speech
+PREVIEW_URL=http://localhost:3000 npm --prefix client run test:speech:official
+PREVIEW_URL=http://localhost:3000 npm --prefix client run test:errors
 ```
 
-### 创建用药提醒（需要 Token）
+先启动预览并设置账号后，也可一次运行全部浏览器验证（仍需要预览服务处于运行状态）：
 
 ```bash
-curl -X POST http://localhost:5000/api/medication/reminders \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <your_token>" \
-  -d '{
-    "medicationName": "阿司匹林",
-    "dosage": "100mg",
-    "frequency": "早餐后",
-    "startTime": "2025-12-19"
-  }'
+PREVIEW_URL=http://localhost:3000 PREVIEW_USERNAME=demo PREVIEW_PASSWORD=123456 npm run test:browser
 ```
 
-### 查询药物信息
+Windows PowerShell 请先用 `$env:PREVIEW_URL`、`$env:PREVIEW_USERNAME`、`$env:PREVIEW_PASSWORD` 设置变量，再执行 `npm run test:browser`。
 
-```bash
-curl "http://localhost:5000/api/medication/drug-info?drugName=阿司匹林"
-```
+测试结果默认写到 `verification/`（已忽略），测试脚本不再默认覆盖 `docs/` 下的正式报告；需要更新正式报告时显式加 `--update-docs`。2026-12-15 的回归结果、依赖审计和验证边界汇总在 [结题证据总表](docs/结题证据总表.md)。
 
-### 获取当前用户信息
+## 最近一次验证快照
 
-```bash
-curl -X GET http://localhost:5000/api/auth/current-user \
-  -H "Authorization: Bearer <your_token>"
-```
+| 检查 | 结果 |
+|---|---|
+| 前端依赖审计（`npm audit`） | 0 vulnerabilities |
+| 后端依赖审计（`npm audit`） | 0 vulnerabilities |
+| 后端单元/回归测试 | 55 项通过（Node 内置测试运行器） |
+| 前端单元测试 | 1 项通过（Vitest） |
+| Vite 生产构建 | 通过；提示部分分块 >500 kB 及第三方 `lottie-web` 内部 `eval` |
+| UI 与游客 Playwright 流程 | 26/26、20/20 通过 |
+| 官方语音前端链路 | 模拟平台 + 浏览器真实录音、WAV 上传、转写回填通过 |
+| 客户端错误上报 | 只发送分组元数据，不含错误正文/问题/健康记录 |
 
-## 📊 项目进度
+以上为工程验证，不替代医学审核或真实老年用户研究。
 
-### 已完成 ✅
-- [x] 项目基础框架戠建
-- [x] 前端React应用初始化
-- [x] 后端Express服务戠建
-- [x] 运动智能功能模块（完整实现）
-  - [x] 运动计划制定（CRUD操作）
-  - [x] 运动数据追踪与统计
-  - [x] DeepSeek AI集成智能建议
-  - [x] 前后端完整联调
-  - [x] 数据可视化展示（趣势图、上会图）
-- [x] 饮食智能功能模块（完整实现）
-  - [x] 饮食计划制定（CRUD操作）
-  - [x] 营养摄入追踪与统计
-  - [x] DeepSeek AI集成智能建议
-  - [x] 前后端完整联调
-  - [x] 数据可视化展示（趋势图、饼图）
-- [x] 用户认证系统（完整实现）
-  - [x] 用户注册与登录
-  - [x] JWT Token 认证
-  - [x] 用户资料管理
-  - [x] 受保护路由和 API 端点
-  - [x] 多用户数据隔离
+## 已知限制与证据边界
 
-### 开发中 🚧
-- [ ] 健康档案管理
-- [ ] 医生顾问功能
-- [ ] 家庭成员管理
+- **医学复核未完成**：存量知识及高风险规则的标签是项目工程标注，不能表述成临床验证或外部盲测。
+- **真实方言/噪声识别未测**：当前没有真实平台账号与真实老年语音样本；已有合成音频和接口桩验证，真实识别质量仍需采集样本后测量。
+- **高风险严格审核默认未开启**：存量缺乏双人复核通过的内容；开启 `HIGH_RISK_REQUIRE_APPROVED=true` 后高风险回答覆盖率会下降，这是有意的安全取舍。
+- **健康档案尚未接入业务**：适用范围目前用于审核、检索约束和展示，不会根据个人慢病自动筛选。
+- **TTS 为过渡实现**：`msedge-tts` 不是微软官方 Azure Speech SDK，长期应替换为官方语音合成或明确其供应商风险。
+- **前端构建告警**：Three.js 场景和部分 Ant Design 依赖使若干分块较大；`lottie-web` 内部存在 `eval`，后续可考虑替换或限制加载。
+- **验证材料归属**：`verification/` 默认不纳入版本库；结题提交前请同时保留或归档其中的报告与截图。
 
-### 完成度 📊
-**整体完成率**: 60% ✅
-- 核心功能模块: 100% (饮食、运动)
-- 用户认证系统: 100% (注册、登录、资料管理)
-- 多用户数据隔离: 100% ✅
-- 后续计划: 40% (推送、依从性、医患沟通)
+## 文档导航
 
-### 计划中 📋
-- [ ] 推送通知功能
-- [ ] 用药依从性统计
-- [ ] 医患沟通平台
-- [ ] 多语言支持
-- [ ] 移动端适配优化
+**当前维护**
 
-## 🎓 开发者指南
+- [项目启动指南](docs/项目启动指南.md)
+- [最后一周实施计划单](docs/最后一周实施计划单.md)
+- [结题证据总表](docs/结题证据总表.md)
+- [语音识别与测试报告](docs/语音识别与测试报告.md)
+- [依赖安全与 Vite 迁移报告](docs/依赖安全与Vite迁移报告.md)
+- [高风险知识回归报告](docs/高风险知识回归报告.md)
+- [最后一周演示脚本](docs/最后一周演示脚本.md)
+- [证据归档目录](docs/evidence/)
 
-### 代码结构说明
+**历史设计、旧周报与模块报告**
 
-**后端架构** - MVC模式
-- **Models** - MongoDB数据模型定义
-- **Controllers** - 业务逻辑处理
-- **Routes** - API路由定义
-- **Config** - 配置文件（数据库、API）
-- **Utils** - 工具函数
+- `docs/后续升级计划.md`、`docs/文档与代码对照总结.md`、`docs/QUICK_TEST_CHECKLIST.md`
+- `docs/系统演示视频录制指南.md`（旧版录制流程）
+- `TESTING_GUIDE.md`、`ACCEPTANCE_CHECKLIST.md`、`MEDICATION_IMPLEMENTATION_REPORT.md`、`DIET_IMPLEMENTATION_REPORT.md`、`BUG_FIX_REPORT.md`
+- `docs/100题评测报告.md`、`docs/同语料受控评测报告.md`、`docs/端到端时延与安全门评测.md` 等早期评测报告
+- `docs/weekly-report/` 中的历次周报
 
-**前端架构** - 组件化设计
-- **Components** - React函数式组件
-- **Sidebar** - 导航组件
-- **API调用** - Axios + async/await
+这些材料记录了项目演进过程；其中的端口、依赖、启动方式和完成度描述可能早于 2026-12-15 的现状，请优先以本 README 和当前维护文档为准。
 
-### 添加新功能
+## 安全说明
 
-1. 创建数据模型 (`server/models/`)
-2. 实现控制器 (`server/controllers/`)
-3. 配置路由 (`server/routes/`)
-4. 创建前端组件 (`client/src/components/`)
-5. 在App.js中添加路由
-6. 更新Sidebar导航
-
-## 🔗 相关链接
-
-- [DeepSeek API文档](https://deepseek.com)
-- [React官方文档](https://react.dev)
-- [Express.js官方文档](https://expressjs.com)
-- [MongoDB官方文档](https://docs.mongodb.com)
-- [Ant Design官方文档](https://ant.design)
-
-## 📝 许可证
-
-MIT License
-
-## 👥 贡献
-
-欢迎提交Issue和Pull Request！
-
-## 📞 支持
-
-如有任何问题或建议，请联系开发团队。
-
----
-
-**项目版本**: 2.0.0  
-**最后更新**: 2025年12月23日 (用户认证系统完整实现 + 多用户数据隔离)  
-**维护者**: AI Assistant
-
-## 🔐 用户认证详解
-
-### 默认管理员账号
-
-首次运行时可使用以下凭证登录（通过 `server/scripts/createAdmin.js` 创建）：
-
-```
-用户名: admin
-邮箱: admin@elderly-health.com
-密码: Admin@12345
-```
-
-⚠️ **建议首次登录后立即修改密码**
-
-### 认证流程
-
-1. **注册** → 用户输入用户名、邮箱、密码
-2. **密码加密** → 使用 bcryptjs (salt=10) 加密
-3. **登录验证** → 密码比对成功后生成 JWT Token
-4. **Token 保存** → localStorage 存储 Token 和用户信息
-5. **API 调用** → 自动在 Authorization header 添加 Bearer Token
-6. **Token 过期** → 401 错误时自动跳转到登录页面
-
-### 技术实现
-
-- **密码加密**: bcryptjs (salt rounds = 10)
-- **Token 算法**: JWT (HS256)
-- **Token 有效期**: 7天
-- **存储位置**: localStorage (key: auth_token, auth_user)
-- **请求拦截**: Axios 自动在每个请求添加 Authorization header
-
-### 数据隔离保证
-
-每个 API 端点都会验证用户身份，确保：
-- ✅ 用户只能查看自己的数据
-- ✅ 用户只能修改自己的数据
-- ✅ 跨用户数据访问返回 403 Forbidden
-- ✅ Token 过期或无效返回 401 Unauthorized
-
----
-
-## 📁 补充文档（docs/ 目录）
-
-| 文档 | 说明 |
-| --- | --- |
-| [老年人健康智能助手项目综合文档.pdf](./docs/老年人健康智能助手项目综合文档.pdf) | 项目综合文档（行业调研、投资效益分析、用药/饮食/运动三大功能方案） |
-| [系统分析与设计文档.md](./docs/系统分析与设计文档.md) | 系统架构、数据库设计、接口设计 |
-| [项目计划书.md](./docs/项目计划书.md) | 项目计划书 |
-| [项目启动指南.md](./docs/项目启动指南.md) | 本地环境搭建与启动步骤 |
-| [后续升级计划.md](./docs/后续升级计划.md) | 后续迭代与升级规划 |
-| [系统演示视频录制指南.md](./docs/系统演示视频录制指南.md) | 演示视频录制脚本 |
-| [QUICK_TEST_CHECKLIST.md](./docs/QUICK_TEST_CHECKLIST.md) | 功能测试清单 |
-| [项目方案内容.txt](./docs/项目方案内容.txt) | 综合文档纯文本版（便于检索） |
-| [文档与代码对照总结.md](./docs/文档与代码对照总结.md) | 文档内容与代码实现对照总结 |
-
-## 🔐 安全说明
-
-- 仓库中**不包含**任何 `.env` 真实配置与 API Key，请参考 `server/.env.example` / `client/.env.example` 自行创建。
-- 文档与代码中出现的 DeepSeek API Key 已统一脱敏为 `your-deepseek-api-key`，请勿在公开渠道提交真实密钥。
-- 默认管理员账号仅用于本地开发，请在生产环境修改密码与 JWT 密钥。
+- 仓库不包含任何真实密钥；不要提交 `server/.env`、`client/.env` 或带密钥的截图。
+- 依赖审计、构建和实际部署命令见当前维护文档；生产环境必须配置强 `JWT_SECRET`。
+- 客户端错误上报接口只接收错误来源、类型、指纹、路径和版本等最小元数据，不接收问题、回答、音频或健康记录。

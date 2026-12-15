@@ -4,8 +4,8 @@ title: 老年人运动推荐、强度判断与慢病运动注意
 category: 运动指导
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 9
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 6
 ---
 
 # 老年人运动推荐、强度判断与慢病运动注意
@@ -52,6 +52,3 @@ sourcesCount: 9
 4. 《慢性病患者运动的注意事项》 — 慢病运动处方科普共识
 5. 《《自然·医学》2022：日常零散高强度微活动（VILPA）降低心血管死亡风险》 — Stamatakis et al., Nature Medicine (2022) | https://doi.org/10.1038/s41591-022-02100-x
 6. 《《细胞·代谢》2024：个体化运动处方与中老年运动适应差异》 — Cell Metabolism (2024) | https://doi.org/10.1016/j.cmet.2023.12.025
-7. 《《柳叶刀·公共卫生》2022：60岁以上老人每日6000-8000步死亡风险最低》 — Paluch et al., The Lancet Public Health (2022) | https://doi.org/10.1016/S2468-2667(21)00302-9
-8. 《【NEJM 2023 · 冠心病房颤与心衰管理】Semaglutide in Patients with Heart Failure with Preserved Ejection Fraction and Obesity》 — NEJM (2023) · 被引 1434 | https://doi.org/10.1056/nejmoa2306963
-9. 《【BMJ (Clinical research ed.) 2019 · 老年科学运动与步数建议】Dose-response associations between accelerometry measured physical activity and sedentar》 — BMJ (Clinical research ed.) (2019) · 被引 1266 | https://doi.org/10.1136/bmj.l4570

@@ -2,6 +2,7 @@
 // 用法：node scripts/evaluateControlled.js --rounds=2
 const fs = require('fs');
 const path = require('path');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 const crypto = require('crypto');
 const ragService = require('../services/ragService');
 const embeddingService = require('../services/embeddingService');
@@ -169,7 +170,7 @@ function escapeCell(value) {
     '- 需引入真实线上匿名日志与医学人员双人复核，才能形成临床或真实用户层面的结论。'
   ];
 
-  const outputPath = path.join(__dirname, '../../docs/同语料受控评测报告.md');
+  const outputPath = resolveTestReportPath(__dirname, '同语料受控评测报告.md');
   fs.writeFileSync(outputPath, `${report.join('\n')}\n`, 'utf8');
   console.log(JSON.stringify({ corpus: docs.length, questions: testSet.length, rounds: ROUNDS, summaries, recommended: recommended?.id || null, report: outputPath }, null, 2));
 })().catch((error) => {

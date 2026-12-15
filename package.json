@@ -6,6 +6,11 @@
   "scripts": {
     "dev": "npm --prefix client run dev --",
     "start": "npm --prefix client run start --",
-    "build": "npm --prefix client run build"
+    "build": "npm --prefix client run build",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "test:browser": "npm --prefix client run test:browser"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

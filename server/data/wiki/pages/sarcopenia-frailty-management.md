@@ -4,8 +4,8 @@ title: 《柳叶刀》老年肌少症与衰弱综合征防治
 category: 骨骼健康
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 6
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 3
 ---
 
 # 《柳叶刀》老年肌少症与衰弱综合征防治
@@ -41,6 +41,3 @@ sourcesCount: 6
 1. 《《柳叶刀》2019：老年肌少症的识别与抗阻运动营养干预》 — Cruz-Jentoft & Sayer, The Lancet (2019) | https://doi.org/10.1016/S0140-6736(19)31138-9
 2. 《《柳叶刀》2019：老年衰弱综合征的筛查、多组分运动与多重用药审查》 — Hoogendijk & Fried et al., The Lancet (2019) | https://doi.org/10.1016/S0140-6736(19)31786-6
 3. 《老年人的蛋白质摄入建议》 — 《中国老年人膳食指南》
-4. 《【The Lancet 2018 · 肌少症与老年衰弱干预】Development and validation of a Hospital Frailty Risk Score focusing on older people in》 — The Lancet (2018) · 被引 1369 | https://doi.org/10.1016/s0140-6736(18)30668-8
-5. 《【The Lancet 2019 · 痴呆预防与认知健康】Investigation of frailty as a moderator of the relationship between neuropathology and d》 — The Lancet (2019) · 被引 269 | https://doi.org/10.1016/s1474-4422(18)30371-5
-6. 《【Nature medicine 2018 · 肌少症与老年衰弱干预】The exerkine apelin reverses age-associated sarcopenia》 — Nature medicine (2018) · 被引 349 | https://doi.org/10.1038/s41591-018-0131-6

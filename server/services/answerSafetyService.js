@@ -1,5 +1,7 @@
 // 回答后处理：确定性安全检查、引用范围核对和适老化可读性指标。
 // 本模块不声称完成医学事实审核；它只能拦截已知危险表达并核对系统实际提供的来源。
+const { SOURCE_TYPE_LABELS } = require('./knowledgeQualityService');
+
 const NEGATION_PATTERN = /不要|不能|不可|禁止|切勿|避免|不应|不宜|不建议|请不要|严禁/;
 const REFERENCE_HEADING = /^\s*(?:【)?(?:参考(?:来源|资料|文献)?|来源|引用来源|参考资料)(?:】)?\s*[:：]/;
 
@@ -120,7 +122,19 @@ function formatVerifiedSources(docs) {
     seen.add(key);
     return true;
   });
-  return `【本次检索来源】\n${uniqueDocs.map((doc, index) => `${index + 1}. ${doc.title}${doc.source ? `（${doc.source}）` : ''}`).join('\n')}`;
+  const sourceLines = uniqueDocs.map((doc, index) => {
+    const typeLabel = SOURCE_TYPE_LABELS[doc.sourceType];
+    const publishedYear = doc.sourcePublishedAt ? new Date(doc.sourcePublishedAt).getFullYear() : null;
+    const parts = [
+      typeLabel === '社区问答' ? '社区经验分享，非医疗建议' : typeLabel,
+      doc.source,
+      doc.sourcePublisher,
+      publishedYear ? `${publishedYear}年` : '',
+      doc.applicableScope ? `适用范围：${doc.applicableScope}` : ''
+    ].filter(Boolean);
+    return `${index + 1}. ${doc.title}${parts.length ? `（${parts.join('；')}）` : ''}`;
+  });
+  return `【本次检索来源】\n${sourceLines.join('\n')}`;
 }
 
 function finalizeAnswer({ answer, riskAssessment, knowledgeDocs = [], safetyNotice = '' }) {

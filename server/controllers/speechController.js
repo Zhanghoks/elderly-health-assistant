@@ -1,4 +1,41 @@
 const { synthesizeSpeech } = require('../services/neuralSpeechService');
+const { recognizeAudio } = require('../services/speechRecognitionService');
+const { getSpeechCapabilities } = require('../config/speech');
+
+exports.capabilities = (req, res) => {
+  return res.json({ success: true, data: getSpeechCapabilities() });
+};
+
+exports.recognize = async (req, res) => {
+  try {
+    if (!Buffer.isBuffer(req.body) || !req.body.length) {
+      return res.status(415).json({
+        success: false,
+        message: '请上传 WAV 音频',
+        error_code: 'INVALID_AUDIO_FORMAT'
+      });
+    }
+    const result = await recognizeAudio(req.body);
+    return res.json({
+      success: true,
+      data: {
+        text: result.text,
+        provider: result.provider,
+        engine: result.engine,
+        durationSeconds: Math.round(result.wavInfo.durationSeconds * 100) / 100,
+        requestId: result.requestId
+      }
+    });
+  } catch (error) {
+    const status = error.statusCode || 502;
+    if (status >= 500) console.warn('官方语音识别失败:', error.code || error.message);
+    return res.status(status).json({
+      success: false,
+      message: error.statusCode ? error.message : '官方语音识别暂时不可用，请使用浏览器语音或文字输入',
+      error_code: error.code || 'ASR_PROVIDER_UNAVAILABLE'
+    });
+  }
+};
 
 exports.synthesize = async (req, res) => {
   try {

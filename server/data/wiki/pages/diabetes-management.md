@@ -4,8 +4,8 @@ title: 糖尿病饮食、水果与血糖目标
 category: 慢病管理
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 7
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 4
 ---
 
 # 糖尿病饮食、水果与血糖目标
@@ -49,6 +49,3 @@ sourcesCount: 7
 2. 《血糖监测的目标值》 — 《中国2型糖尿病防治指南》
 3. 《糖尿病老人能吃水果吗》 — 《中国2型糖尿病防治指南》科普要点
 4. 《《柳叶刀》2022：2型糖尿病的现代综合管理与老年防低血糖策略》 — Ahmad et al., The Lancet (2022) | https://doi.org/10.1016/S0140-6736(22)01655-5
-5. 《【Nature medicine 2019 · 糖尿病与血糖代谢】Chronic inflammation in the etiology of disease across the life span》 — Nature medicine (2019) · 被引 3862 | https://doi.org/10.1038/s41591-019-0675-0
-6. 《【NEJM 2019 · 冠心病房颤与心衰管理】Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction》 — NEJM (2019) · 被引 5458 | https://doi.org/10.1056/nejmoa1911303
-7. 《【NEJM 2019 · 糖尿病与血糖代谢】Canagliflozin and Renal Outcomes in Type 2 Diabetes and Nephropathy》 — NEJM (2019) · 被引 4775 | https://doi.org/10.1056/nejmoa1811744

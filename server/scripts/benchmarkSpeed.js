@@ -4,6 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 const { spawn } = require('child_process');
 const mongoose = require('mongoose');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
@@ -15,7 +16,7 @@ const ragService = require('../services/ragService');
 const { retrieveLayered, buildLayeredPrompt } = require('../services/layeredRetrievalService');
 const llmWikiService = require('../services/llmWikiService');
 
-const REPORT_PATH = path.join(__dirname, '../../docs/响应速度与性能基准评测报告.md');
+const REPORT_PATH = resolveTestReportPath(__dirname, '响应速度与性能基准评测报告.md');
 
 function percentile(sorted, ratio) {
   if (!sorted.length) return 0;

@@ -17,6 +17,13 @@ const speechLimiter = rateLimit({
 });
 
 router.use(auth);
+router.get('/capabilities', speechController.capabilities);
+router.post(
+  '/recognize',
+  speechLimiter,
+  express.raw({ type: ['audio/wav', 'audio/x-wav'], limit: '3mb' }),
+  speechController.recognize
+);
 router.post('/synthesize', speechLimiter, speechController.synthesize);
 
 module.exports = router;

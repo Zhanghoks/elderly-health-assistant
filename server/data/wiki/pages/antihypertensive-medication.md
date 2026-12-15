@@ -4,8 +4,8 @@ title: 降压药规范服用、漏服与停药风险
 category: 用药安全
 riskLevel: high
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 4
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 1
 ---
 
 # 降压药规范服用、漏服与停药风险
@@ -34,6 +34,3 @@ sourcesCount: 4
 
 ## 原始权威依据
 1. 《降压药的正确服用方式》 — 《中国高血压防治指南》科普要点
-2. 《药品说明：氨氯地平》 — 药品数据库
-3. 《《柳叶刀》2021 BPLTTC荟萃分析：高龄老人规范降压同样获益》 — BPLTTC, The Lancet (2021) | https://doi.org/10.1016/S0140-6736(21)01921-8
-4. 《药品说明：降压灵》 — 药品数据库

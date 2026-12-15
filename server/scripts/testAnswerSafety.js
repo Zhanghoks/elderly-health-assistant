@@ -1,10 +1,10 @@
 // 答案后处理规则行为测试：不调用 MongoDB、嵌入服务或 LLM。
 // 用法：node scripts/testAnswerSafety.js
 const fs = require('fs');
-const path = require('path');
 const assert = require('assert/strict');
 const { finalizeAnswer } = require('../services/answerSafetyService');
 const { getSafetyNotice } = require('../services/riskService');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 
 const WATER_DOC = { _id: 'water', title: '老年人饮水指南', source: '测试来源' };
 const MED_DOC = { _id: 'med', title: '降压药的正确服用方式', source: '测试来源' };
@@ -98,7 +98,7 @@ const report = [
   '- 当前危险表达采用已知模式拦截，不能覆盖所有隐喻、错别字、多轮上下文冲突或复杂个体化用药建议。',
   '- 检索来源本身仍可能存在社区内容质量风险；引用一致不代表来源内容正确，社区答案仍需医学审核。'
 ];
-const outputPath = path.join(__dirname, '../../docs/答案安全与事实校验报告.md');
+const outputPath = resolveTestReportPath(__dirname, '答案安全与事实校验报告.md');
 fs.writeFileSync(outputPath, `${report.join('\n')}\n`, 'utf8');
 console.log(JSON.stringify({ total: results.length, passed, failed: results.length - passed, failures: results.filter((r) => !r.passed) }, null, 2));
 console.log(`报告已写入：${outputPath}`);

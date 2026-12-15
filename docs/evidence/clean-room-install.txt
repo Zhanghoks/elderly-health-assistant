@@ -1,0 +1,26 @@
+# 清洁环境安装日志（2026-12-15）
+## npm ci --prefix client (exit=0)
+node.exe : npm warn deprecated three-mesh-bvh@0.7.8: Deprecated due to three.js version incompatibility. Please use v0.
+8.0, instead.
+所在位置 行:1 字符: 1
++ & "D:\Node/node.exe" "D:\Node/node_modules/npm/bin/npm-cli.js" ci --p ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn deprec...0.8.0, instead.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+added 258 packages, and audited 259 packages in 15s
+
+24 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+## npm ci --prefix server (exit=0)
+
+added 162 packages, and audited 163 packages in 5s
+
+29 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities

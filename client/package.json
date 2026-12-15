@@ -6,42 +6,42 @@
   "scripts": {
     "start": "node scripts/dev.js",
     "dev": "node scripts/dev.js",
-    "build": "cross-env GENERATE_SOURCEMAP=false REACT_APP_API_URL= react-scripts build",
-    "test": "react-scripts test",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:ui": "node scripts/verify-ui.cjs",
-    "eject": "react-scripts eject"
+    "test:guest": "node scripts/verify-guest.cjs",
+    "test:speech": "node scripts/verify-speech.cjs",
+    "test:speech:official": "node scripts/verify-official-speech.cjs",
+    "test:errors": "node scripts/verify-error-reporting.cjs",
+    "test:browser": "node scripts/verify-ui.cjs && node scripts/verify-guest.cjs && node scripts/verify-speech.cjs && node scripts/verify-official-speech.cjs && node scripts/verify-error-reporting.cjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
     "antd": "^5.10.0",
     "axios": "^1.22.0",
-    "cross-env": "^10.1.0",
     "dayjs": "^1.11.10",
     "lottie-react": "^3.1.2",
     "motion": "^14.14.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^7.18.7",
-    "react-scripts": "^5.0.1",
     "recharts": "^2.15.4",
     "three": "^0.182.0"
   },
-  "proxy": "http://localhost:5001",
-  "homepage": "./",
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2",
+    "lodash": "4.18.1"
   },
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright": "^1.65.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }

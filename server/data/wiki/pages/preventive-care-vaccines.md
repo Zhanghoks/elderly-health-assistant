@@ -4,8 +4,8 @@ title: 老年疫苗接种、定期体检与四季防护
 category: 预防保健
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 7
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 4
 ---
 
 # 老年疫苗接种、定期体检与四季防护
@@ -45,6 +45,3 @@ sourcesCount: 7
 2. 《老年人定期体检的重点项目》 — 《国家老年健康核心信息》
 3. 《四季健康防护要点》 — 老年健康科普共识
 4. 《《自然》2025 威尔士自然实验：带状疱疹疫苗接种与降低痴呆风险》 — Eyting & Geldsetzer et al., Nature (2025) | https://doi.org/10.1038/s41586-025-08800-x
-5. 《《柳叶刀》2019：骨质疏松症的骨折风险评估与长期规范防治》 — Compston et al., The Lancet (2019) | https://doi.org/10.1016/S0140-6736(18)32112-3
-6. 《《柳叶刀》2019：老年衰弱综合征的筛查、多组分运动与多重用药审查》 — Hoogendijk & Fried et al., The Lancet (2019) | https://doi.org/10.1016/S0140-6736(19)31786-6
-7. 《《细胞》2023：衰老的十二大生物学标志与慢病炎症干预启示》 — López-Otín et al., Cell (2023) | https://doi.org/10.1016/j.cell.2022.11.001

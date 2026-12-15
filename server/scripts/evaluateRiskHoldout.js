@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 const { assessRiskWithSemantics } = require('../services/semanticRiskService');
 const embeddingService = require('../services/embeddingService');
 
@@ -111,7 +112,7 @@ function escapeCell(value) {
     '- 若根据本轮结果修改规则，本题集即转为开发资料，必须另收新样本作为下一次独立验证。',
     '- 多轮承接测试由 `testRiskConversation.js` 单独执行；不能用单句题集替代多轮一致性检查。');
 
-  const outputPath = path.join(__dirname, '../../docs', reportName);
+  const outputPath = resolveTestReportPath(__dirname, reportName);
   fs.writeFileSync(outputPath, `${report.join('\n')}\n`, 'utf8');
   console.log(JSON.stringify({ dataset: isConfirmation ? 'confirmation-v1.0' : 'holdout-v1.1', total, hits, emergencyHits, emergencyTotal: emergencyRows.length, highHits, highTotal: highRows.length, falseAlarms: falseAlarms.length, safetyGatePassed, failures, datasetHash, report: outputPath }, null, 2));
 })().catch((error) => {

@@ -4,8 +4,8 @@ title: 心理健康、睡眠卫生与认知障碍识别
 category: 心理健康
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 6
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 3
 ---
 
 # 心理健康、睡眠卫生与认知障碍识别
@@ -42,6 +42,3 @@ sourcesCount: 6
 1. 《老年人心理健康的维护》 — 《国家老年健康核心信息》
 2. 《老年人的睡眠卫生建议》 — 睡眠医学科普共识
 3. 《认知功能下降的早期信号》 — 阿尔茨海默病科普共识
-4. 《疾病百科：失眠抑郁》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG
-5. 《疾病百科：老年期抑郁症》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG
-6. 《《柳叶刀》2024：预防痴呆的14项可控风险因素》 — Livingston et al., The Lancet (2024) | https://doi.org/10.1016/S0140-6736(24)01296-0

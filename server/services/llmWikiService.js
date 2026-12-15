@@ -6,6 +6,7 @@ const knowledgeSeed = require('../data/knowledgeSeed');
 const journalEvidenceSeed = require('../data/journalEvidenceSeed');
 const { assessRisk } = require('./riskService');
 const deepseekConfig = require('../config/deepseek');
+const { HIGH_RISK_SOURCE_TYPES, inferSourceType } = require('./knowledgeQualityService');
 
 const WIKI_DIR = path.join(__dirname, '../data/wiki');
 const PAGES_DIR = path.join(WIKI_DIR, 'pages');
@@ -570,7 +571,16 @@ function buildWikiPageMarkdown(pageData, titleBySlug) {
     .join('\n');
 
   const sourceLines = pageData.sources
-    .map((s, idx) => `${idx + 1}. 《${s.title}》${s.source ? ` — ${s.source}` : ''}${s.sourceUrl ? ` | ${s.sourceUrl}` : ''}`)
+    .map((s, idx) => {
+      const year = s.sourcePublishedAt ? new Date(s.sourcePublishedAt).getFullYear() : null;
+      const meta = [
+        s.source,
+        s.sourcePublisher,
+        year ? `${year}年` : '',
+        s.applicableScope ? `适用范围：${s.applicableScope}` : ''
+      ].filter(Boolean).join(' · ');
+      return `${idx + 1}. 《${s.title}》${meta ? ` — ${meta}` : ''}${s.sourceUrl ? ` | ${s.sourceUrl}` : ''}`;
+    })
     .join('\n');
 
   return `${frontmatter}
@@ -692,6 +702,7 @@ async function loadSourceDocuments(overrideDocs = null) {
   return [...knowledgeSeed, ...journalEvidenceSeed].map((doc, index) => ({
     _id: `seed-${index + 1}`,
     ...doc,
+    sourceType: doc.sourceType || inferSourceType(doc),
     riskLevel: doc.riskLevel || assessRisk(`${doc.title} ${doc.content}`).riskLevel,
     status: 'published'
   }));
@@ -717,31 +728,6 @@ function computeSourceBreakdown(sourceDocs) {
   };
 }
 
-function pickSupplementaryExternalDocs(bp, sourceDocs, excludedTitles, limit = 3) {
-  const matchTerms = [...(bp.keywords || []), ...(bp.aliases || []), ...(bp.drugs || [])]
-    .map((t) => String(t || '').trim().toLowerCase())
-    .filter((t) => t.length >= 2);
-
-  return sourceDocs
-    .filter((doc) => !excludedTitles.has(doc.title) && (doc.authority || 1) >= 2)
-    .map((doc) => {
-      const hay = `${doc.title} ${(doc.tags || []).join(' ')} ${doc.source || ''}`.toLowerCase();
-      let score = 0;
-      for (const term of matchTerms) {
-        if (hay.includes(term)) score += 2;
-      }
-      if (doc.category === bp.category) score += 1.5;
-      if (doc.sourceUrl) score += 1.5;
-      if (/doi\.org|zenodo\.org/i.test(doc.sourceUrl || '')) score += 1.5;
-      if (/QASystemOnMedicalKG/i.test(doc.source || '')) score += 1;
-      return { doc, score };
-    })
-    .filter((item) => item.score >= 3.5)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map((item) => item.doc);
-}
-
 async function compileWiki({ docs = null, useLLM = false, reason = '全量编译三层知识百科' } = {}) {
   ensureDirs();
   const sourceDocs = await loadSourceDocuments(docs);
@@ -763,22 +749,11 @@ async function compileWiki({ docs = null, useLLM = false, reason = '全量编译
     // 优先使用专题显式绑定的权威中文依据（保持核心摘要稳定），同时补充高权威顶刊 / Zenodo / GitHub 依据供溯源
     const bulletDocs = matchedDocs.length
       ? matchedDocs
-      : sourceDocs.filter((d) => d.category === bp.category && (d.authority || 1) >= 2).slice(0, 3);
-
-    const excludedTitles = new Set(bulletDocs.map((d) => d.title));
-    const supplementLimit = Math.max(0, Math.min(3, 9 - bulletDocs.length));
-    const supplementaryDocs = supplementLimit > 0
-      ? pickSupplementaryExternalDocs(bp, sourceDocs, excludedTitles, supplementLimit)
-      : [];
-
-    // 若专题非药物类且仅有少量核心中文指南/药品说明，吸收一条中文医学图谱条目丰富要点
-    const nonDrugBulletsCount = bulletDocs.filter((d) => d.sourceType !== 'drug').length;
-    const kgBullets = nonDrugBulletsCount === 0
-      ? supplementaryDocs.filter((d) => /QASystemOnMedicalKG/i.test(d.source || '')).slice(0, 1)
-      : [];
-
-    const fallbackCategoryDocs = [...bulletDocs, ...kgBullets];
-    const allSourceDocsForLinks = [...bulletDocs, ...supplementaryDocs];
+      : sourceDocs.filter((d) => d.category === bp.category
+        && (d.authority || 1) >= 2
+        && HIGH_RISK_SOURCE_TYPES.has(inferSourceType(d))).slice(0, 3);
+    const fallbackCategoryDocs = [...bulletDocs];
+    const allSourceDocsForLinks = [...bulletDocs];
 
     const points = extractBulletPoints(fallbackCategoryDocs);
     const { actions, warnings } = splitActionAndWarning(points);
@@ -808,6 +783,10 @@ async function compileWiki({ docs = null, useLLM = false, reason = '全量编译
         title: d.title,
         source: d.source || '',
         sourceUrl: d.sourceUrl || '',
+        sourceType: inferSourceType(d),
+        sourcePublisher: d.sourcePublisher || '',
+        sourcePublishedAt: d.sourcePublishedAt || null,
+        applicableScope: d.applicableScope || '',
         authority: d.authority || 1,
         riskLevel: d.riskLevel || 'normal'
       }))

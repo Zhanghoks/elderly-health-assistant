@@ -1,0 +1,22 @@
+PASS 登录页展示醒目游客入口
+PASS 375px 登录页无横向滚动
+PASS 游客直接进入首页
+PASS 游客没有任何登录凭证
+PASS 刷新后保持游客状态
+PASS 游客打卡不写入本地健康记录
+PASS 游客可使用呼吸练习
+PASS 游客可开启大字模式 — 16px → 19px
+PASS 刷新后保留大字模式
+PASS 375px 大字首页无横向滚动
+PASS 游客可访问健康宣教
+PASS 受限功能显示登录说明
+PASS 受限功能不渲染个人模块
+PASS 受限说明可返回游客首页
+PASS 游客可主动退出
+PASS 退出后清除游客状态
+PASS 浏览器无 JavaScript 异常
+PASS 浏览器控制台无错误
+PASS 网络无 4xx / 5xx
+PASS 无失败网络请求
+
+[exit=0]

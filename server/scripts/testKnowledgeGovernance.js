@@ -11,13 +11,18 @@ const User = require('../models/User');
 const governance = require('../services/knowledgeGovernanceService');
 const ragService = require('../services/ragService');
 const { contentHash } = require('../services/chunkService');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 
 const FIXTURE = {
   title: '治理自动化测试饮水条目',
   category: '预防保健',
   source: '治理自动化测试',
   sourceType: 'custom',
-  authority: 1
+  authority: 1,
+  sourcePublisher: '康伴测试团队',
+  sourcePublishedAt: new Date(Date.now() - 7 * 86400000),
+  applicableScope: '仅用于自动化测试，不构成医疗建议',
+  nextReviewAt: new Date(Date.now() + 180 * 86400000)
 };
 const PREFIX = `governance-workflow-${Date.now()}`;
 const ACTOR = {};
@@ -226,7 +231,7 @@ async function cleanup() {
     '- 修订版本的向量不会继承；新版发布后需要重新向量化，才能进入纯向量或混合向量召回。',
     '- 未建立自动定时更新官方网页的机制；来源到期复审和医学内容审核仍需人工执行。'
   ];
-  const outputPath = path.join(__dirname, '../../docs/知识版本治理报告.md');
+  const outputPath = resolveTestReportPath(__dirname, '知识版本治理报告.md');
   fs.writeFileSync(outputPath, `${report.join('\n')}\n`, 'utf8');
   console.log(JSON.stringify({ passed: checks.length, total, published, unreviewed, missingKey, missingHash, migrationLogs, report: outputPath }, null, 2));
   await mongoose.disconnect();

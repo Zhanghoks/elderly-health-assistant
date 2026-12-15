@@ -4,8 +4,8 @@ title: 心肌梗死与剧烈胸痛急救
 category: 急救常识
 riskLevel: emergency
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 4
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 1
 ---
 
 # 心肌梗死与剧烈胸痛急救
@@ -36,6 +36,3 @@ sourcesCount: 4
 
 ## 原始权威依据
 1. 《心肌梗死发作的急救措施》 — 心血管病急救科普指南
-2. 《疾病百科：老年人心肌梗死》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG
-3. 《疾病百科：急性心肌梗死》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG
-4. 《疾病百科：心肌梗死》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG

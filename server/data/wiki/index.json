@@ -1,24 +1,23 @@
 {
   "version": "1.0.0",
   "architecture": "3-layer-index-wiki-rag",
-  "updatedAt": "2026-12-10T02:35:57.931Z",
+  "updatedAt": "2026-12-15T11:20:05.668Z",
   "totalPages": 24,
-  "totalSourceDocs": 1666,
+  "totalSourceDocs": 61,
   "corpusBreakdown": {
-    "totalDocs": 1666,
+    "totalDocs": 61,
     "bySourceType": {
-      "guideline": 416,
-      "custom": 15,
-      "drug": 30,
-      "dataset": 1205
+      "guideline": 55,
+      "official": 5,
+      "drug": 1
     },
     "byPlatform": {
-      "journals": 393,
-      "zenodo": 233,
-      "githubKg": 450,
-      "githubQa": 599,
-      "official": 0,
-      "drugs": 30
+      "journals": 23,
+      "zenodo": 0,
+      "githubKg": 0,
+      "githubQa": 0,
+      "official": 5,
+      "drugs": 1
     }
   },
   "categories": [
@@ -83,12 +82,10 @@
         "《柳叶刀》2024 ESPRIT研究：高心血管风险人群强化降压获益与安全",
         "《柳叶刀》2023 CRHCP研究：中国基层规范降压显著降低心血管事件",
         "《柳叶刀》2021 BPLTTC荟萃分析：高龄老人规范降压同样获益",
-        "《自然·医学》2025 CRHCP随访：控制高血压可显著降低全因痴呆风险",
-        "【JAMA 2018 · 高血压与血管调控】The State of US Health, 1990-2016: Burden of Diseases, Injuries, and Risk Factors Among",
-        "【The Lancet 2018 · 高血压与血管调控】Lenvatinib versus sorafenib in first-line treatment of patients with unresectable hepato"
+        "《自然·医学》2025 CRHCP随访：控制高血压可显著降低全因痴呆风险"
       ],
-      "sourceCount": 9,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 7,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "diabetes-management",
@@ -139,13 +136,10 @@
         "糖尿病患者的饮食原则",
         "血糖监测的目标值",
         "糖尿病老人能吃水果吗",
-        "《柳叶刀》2022：2型糖尿病的现代综合管理与老年防低血糖策略",
-        "【Nature medicine 2019 · 糖尿病与血糖代谢】Chronic inflammation in the etiology of disease across the life span",
-        "【NEJM 2019 · 冠心病房颤与心衰管理】Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction",
-        "【NEJM 2019 · 糖尿病与血糖代谢】Canagliflozin and Renal Outcomes in Type 2 Diabetes and Nephropathy"
+        "《柳叶刀》2022：2型糖尿病的现代综合管理与老年防低血糖策略"
       ],
-      "sourceCount": 7,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 4,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "dyslipidemia-chd",
@@ -192,13 +186,10 @@
       ],
       "sourceTitles": [
         "高血脂患者的饮食与生活方式",
-        "冠心病患者的日常注意事项",
-        "疾病百科：老年人变异型心绞痛",
-        "疾病百科：老年人不稳定型心绞痛",
-        "疾病百科：老年人稳定型心绞痛"
+        "冠心病患者的日常注意事项"
       ],
-      "sourceCount": 5,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 2,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "elderly-polypharmacy",
@@ -252,13 +243,10 @@
         "老年人多重用药的安全原则",
         "服药时间的正确选择",
         "常见的用药误区",
-        "药物与食物的相互作用",
-        "【JAMA 2018 · 老年多重用药与安全】Effect of a Pharmacist-Led Educational Intervention on Inappropriate Medication Prescrip",
-        "【Zenodo · Lancet Healthy Longevity 2023 · 痴呆预防与认知健康】Effects of physical exercise on physical function in older adults in residential c",
-        "【Zenodo · BMJ Open 2026 · 痴呆预防与认知健康】Study protocol for a hybrid I randomised clinical trial to evaluate an audit and f"
+        "药物与食物的相互作用"
       ],
-      "sourceCount": 7,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 4,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "antihypertensive-medication",
@@ -299,13 +287,10 @@
         "stroke-emergency"
       ],
       "sourceTitles": [
-        "降压药的正确服用方式",
-        "药品说明：氨氯地平",
-        "《柳叶刀》2021 BPLTTC荟萃分析：高龄老人规范降压同样获益",
-        "药品说明：降压灵"
+        "降压药的正确服用方式"
       ],
-      "sourceCount": 4,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 1,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "aspirin-insulin-safety",
@@ -350,13 +335,10 @@
       "sourceTitles": [
         "阿司匹林的用药注意事项",
         "胰岛素的正确使用与保存",
-        "家庭药品的储存与清理",
-        "药品说明：阿司匹林",
-        "【JAMA 2018 · 老年多重用药与安全】Effect of a Pharmacist-Led Educational Intervention on Inappropriate Medication Prescrip",
-        "【Zenodo · Lancet Healthy Longevity 2023 · 痴呆预防与认知健康】Effects of physical exercise on physical function in older adults in residential c"
+        "家庭药品的储存与清理"
       ],
-      "sourceCount": 6,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 3,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "elderly-nutrition-hydration",
@@ -402,13 +384,10 @@
         "老年人的蛋白质摄入建议",
         "老年人饮水指南",
         "《自然·医学》2025：促进健康老龄化的最佳膳食模式",
-        "《自然·医学》2023：预防主要慢性病的健康饮食模式对比研究",
-        "【Zenodo · Frontiers in Endocrinology 2024 · 肌少症与老年衰弱干预】Analysis of sarcopenic obesity prevalence and diagnostic agreement according to th",
-        "【Zenodo · 开放论文 2022 · 肌少症与老年衰弱干预】Psychometric properties of the Frailty Scale in elderly Ecuadorians and correlatio",
-        "【Zenodo · 开放数据集 2018 · 肌少症与老年衰弱干预】Nutrition UP 65 study: The association between 25(OH)D levels, frailty status and"
+        "《自然·医学》2023：预防主要慢性病的健康饮食模式对比研究"
       ],
-      "sourceCount": 8,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 5,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "calcium-osteoporosis",
@@ -453,13 +432,10 @@
       "sourceTitles": [
         "老年人补钙与维生素D",
         "骨质疏松的预防要点",
-        "《柳叶刀》2019：骨质疏松症的骨折风险评估与长期规范防治",
-        "【The Lancet 2019 · 骨质疏松与跌倒预防】Global, regional, and national burden of traumatic brain injury and spinal cord injury,",
-        "【The Lancet 2018 · 骨质疏松与跌倒预防】What low back pain is and why we need to pay attention",
-        "【The Lancet 2021 · 骨质疏松与跌倒预防】Global, regional, and national burden of bone fractures in 204 countries and territories"
+        "《柳叶刀》2019：骨质疏松症的骨折风险评估与长期规范防治"
       ],
-      "sourceCount": 6,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 3,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "elderly-exercise-guide",
@@ -508,13 +484,10 @@
         "运动强度的自我判断方法",
         "慢性病患者运动的注意事项",
         "《自然·医学》2022：日常零散高强度微活动（VILPA）降低心血管死亡风险",
-        "《细胞·代谢》2024：个体化运动处方与中老年运动适应差异",
-        "《柳叶刀·公共卫生》2022：60岁以上老人每日6000-8000步死亡风险最低",
-        "【NEJM 2023 · 冠心病房颤与心衰管理】Semaglutide in Patients with Heart Failure with Preserved Ejection Fraction and Obesity",
-        "【BMJ (Clinical research ed.) 2019 · 老年科学运动与步数建议】Dose-response associations between accelerometry measured physical activity and sedentar"
+        "《细胞·代谢》2024：个体化运动处方与中老年运动适应差异"
       ],
-      "sourceCount": 9,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 6,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "fall-prevention-home-safety",
@@ -555,13 +528,10 @@
       ],
       "sourceTitles": [
         "平衡能力训练预防跌倒",
-        "老年人居家安全环境改造",
-        "【The Lancet 2019 · 骨质疏松与跌倒预防】Global, regional, and national burden of traumatic brain injury and spinal cord injury,",
-        "【The Lancet 2018 · 骨质疏松与跌倒预防】What low back pain is and why we need to pay attention",
-        "【The Lancet 2021 · 骨质疏松与跌倒预防】Global, regional, and national burden of bone fractures in 204 countries and territories"
+        "老年人居家安全环境改造"
       ],
-      "sourceCount": 5,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 2,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "stroke-emergency",
@@ -605,13 +575,10 @@
       "sourceTitles": [
         "脑卒中（中风）的快速识别与急救",
         "《柳叶刀·神经病学》2024 GBD研究：脑卒中的主要可干预代谢与环境风险",
-        "《柳叶刀·神经病学》2023 WSO委员会：脑卒中一级预防与康复路径",
-        "疾病百科：高血压性脑出血",
-        "疾病百科：脑梗死",
-        "疾病百科：高血压脑出血"
+        "《柳叶刀·神经病学》2023 WSO委员会：脑卒中一级预防与康复路径"
       ],
-      "sourceCount": 6,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 3,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "heart-attack-emergency",
@@ -655,13 +622,10 @@
         "elderly-exercise-guide"
       ],
       "sourceTitles": [
-        "心肌梗死发作的急救措施",
-        "疾病百科：老年人心肌梗死",
-        "疾病百科：急性心肌梗死",
-        "疾病百科：心肌梗死"
+        "心肌梗死发作的急救措施"
       ],
-      "sourceCount": 4,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 1,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "hypoglycemia-choking-fall-aid",
@@ -705,13 +669,10 @@
       "sourceTitles": [
         "低血糖发作的识别与处理",
         "老人噎食（异物卡喉）的急救",
-        "老年人跌倒后的正确处理",
-        "【Zenodo · International Journal of Con 2026 · 痴呆预防与认知健康】Impact of Polypharmacy on Medication Safety Among Elderly Patients: A Clinical Rev",
-        "【Zenodo · 开放数据集 2023 · 痴呆预防与认知健康】Use of the Electronic Medical Record to screen for high-risk geriatric patients in",
-        "疾病百科：老年人低血糖昏迷"
+        "老年人跌倒后的正确处理"
       ],
-      "sourceCount": 6,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 3,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "preventive-care-vaccines",
@@ -750,13 +711,10 @@
         "老年人建议接种的疫苗",
         "老年人定期体检的重点项目",
         "四季健康防护要点",
-        "《自然》2025 威尔士自然实验：带状疱疹疫苗接种与降低痴呆风险",
-        "《柳叶刀》2019：骨质疏松症的骨折风险评估与长期规范防治",
-        "《柳叶刀》2019：老年衰弱综合征的筛查、多组分运动与多重用药审查",
-        "《细胞》2023：衰老的十二大生物学标志与慢病炎症干预启示"
+        "《自然》2025 威尔士自然实验：带状疱疹疫苗接种与降低痴呆风险"
       ],
-      "sourceCount": 7,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 4,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "mental-sleep-cognition",
@@ -803,13 +761,10 @@
       "sourceTitles": [
         "老年人心理健康的维护",
         "老年人的睡眠卫生建议",
-        "认知功能下降的早期信号",
-        "疾病百科：失眠抑郁",
-        "疾病百科：老年期抑郁症",
-        "《柳叶刀》2024：预防痴呆的14项可控风险因素"
+        "认知功能下降的早期信号"
       ],
-      "sourceCount": 6,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 3,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "dementia-prevention-14-factors",
@@ -858,13 +813,10 @@
         "《柳叶刀》2024：预防痴呆的14项可控风险因素",
         "《自然》2025 威尔士自然实验：带状疱疹疫苗接种与降低痴呆风险",
         "《自然·医学》2025 CRHCP随访：控制高血压可显著降低全因痴呆风险",
-        "认知功能下降的早期信号",
-        "《柳叶刀》2021 BPLTTC荟萃分析：高龄老人规范降压同样获益",
-        "【The Lancet 2021 · 痴呆预防与认知健康】Alzheimer's disease",
-        "【The Lancet 2022 · 痴呆预防与认知健康】Estimation of the global prevalence of dementia in 2019 and forecasted prevalence in 205"
+        "认知功能下降的早期信号"
       ],
-      "sourceCount": 7,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 4,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "sarcopenia-frailty-management",
@@ -911,13 +863,10 @@
       "sourceTitles": [
         "《柳叶刀》2019：老年肌少症的识别与抗阻运动营养干预",
         "《柳叶刀》2019：老年衰弱综合征的筛查、多组分运动与多重用药审查",
-        "老年人的蛋白质摄入建议",
-        "【The Lancet 2018 · 肌少症与老年衰弱干预】Development and validation of a Hospital Frailty Risk Score focusing on older people in",
-        "【The Lancet 2019 · 痴呆预防与认知健康】Investigation of frailty as a moderator of the relationship between neuropathology and d",
-        "【Nature medicine 2018 · 肌少症与老年衰弱干预】The exerkine apelin reverses age-associated sarcopenia"
+        "老年人的蛋白质摄入建议"
       ],
-      "sourceCount": 6,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 3,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "aging-biology-gut-longevity",
@@ -962,13 +911,10 @@
         "《细胞》2023：衰老的十二大生物学标志与慢病炎症干预启示",
         "《细胞》2022：营养与长寿综述——65岁以上老人需适度提高优质蛋白防衰弱",
         "《自然·代谢》2021：健康老龄化与肠道菌群多样性及膳食纤维关联",
-        "《自然·医学》2025：促进健康老龄化的最佳膳食模式",
-        "【Nature 2020 · 老年膳食营养与慢病饮食】Microbial bile acid metabolites modulate gut RORγ + regulatory T cell homeostasis",
-        "【Nature 2019 · 衰老生物学与肠道菌群】TOX reinforces the phenotype and longevity of exhausted T cells in chronic viral infecti",
-        "【Cell 2021 · 老年膳食营养与慢病饮食】Gut-microbiota-targeted diets modulate human immune status"
+        "《自然·医学》2025：促进健康老龄化的最佳膳食模式"
       ],
-      "sourceCount": 7,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 4,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "salt-substitute-vascular-health",
@@ -1014,13 +960,10 @@
       "sourceTitles": [
         "《自然·医学》2023 DECIDE-Salt试验：低钠富钾代盐降压与肾病禁忌",
         "《柳叶刀》2021 BPLTTC荟萃分析：高龄老人规范降压同样获益",
-        "控盐减盐的实用技巧",
-        "《柳叶刀》2024 ESPRIT研究：高心血管风险人群强化降压获益与安全",
-        "《柳叶刀》2023 CRHCP研究：中国基层规范降压显著降低心血管事件",
-        "《柳叶刀》2022：2型糖尿病的现代综合管理与老年防低血糖策略"
+        "控盐减盐的实用技巧"
       ],
-      "sourceCount": 6,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 3,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "daily-steps-sleep-rhythm",
@@ -1065,13 +1008,10 @@
         "《柳叶刀·公共卫生》2022：60岁以上老人每日6000-8000步死亡风险最低",
         "《自然·衰老》2022：中老年人每晚约7小时规律睡眠最利于认知与心理健康",
         "《自然·通讯》2021：中老年长期睡眠不足（≤6小时）增加痴呆风险",
-        "《自然·医学》2022：日常零散高强度微活动（VILPA）降低心血管死亡风险",
-        "【The Lancet 2018 · 肌少症与老年衰弱干预】Development and validation of a Hospital Frailty Risk Score focusing on older people in",
-        "【The Lancet 2018 · 糖尿病与血糖代谢】Frailty and pre-frailty in middle-aged and older adults and its association with multimo",
-        "【Nature 2018 · 老年科学运动与步数建议】Facing up to the global challenges of ageing"
+        "《自然·医学》2022：日常零散高强度微活动（VILPA）降低心血管死亡风险"
       ],
-      "sourceCount": 7,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 4,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "cardiovascular-afib-heart-failure",
@@ -1128,18 +1068,10 @@
         "salt-substitute-vascular-health"
       ],
       "sourceTitles": [
-        "冠心病患者的日常注意事项",
-        "药品说明：利伐沙班",
-        "药品说明：阿哌沙班",
-        "药品说明：达格列净",
-        "药品说明：美托洛尔",
-        "药品说明：华法林",
-        "【NEJM 2018 · 冠心病房颤与心衰管理】Catheter Ablation for Atrial Fibrillation with Heart Failure",
-        "【The Lancet 2018 · 冠心病房颤与心衰管理】Temporal trends and patterns in heart failure incidence: a population-based study of 4 m",
-        "【NEJM 2019 · 冠心病房颤与心衰管理】Dapagliflozin in Patients with Heart Failure and Reduced Ejection Fraction"
+        "冠心病患者的日常注意事项"
       ],
-      "sourceCount": 9,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 1,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "copd-respiratory-care",
@@ -1187,15 +1119,11 @@
         "elderly-polypharmacy"
       ],
       "sourceTitles": [
-        "药品说明：噻托溴铵",
         "老年人建议接种的疫苗",
-        "慢性病患者运动的注意事项",
-        "疾病百科：肺气肿",
-        "疾病百科：阻塞性肺气肿",
-        "疾病百科：老年人肺气肿"
+        "慢性病患者运动的注意事项"
       ],
-      "sourceCount": 6,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 2,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "ckd-gout-metabolic-care",
@@ -1248,16 +1176,10 @@
         "elderly-nutrition-hydration"
       ],
       "sourceTitles": [
-        "药品说明：别嘌醇",
-        "药品说明：非布司他",
-        "药品说明：达格列净",
-        "《自然·医学》2023 DECIDE-Salt试验：低钠富钾代盐降压与肾病禁忌",
-        "【The Lancet 2020 · 慢性肾病与痛风护肾】Global, regional, and national burden of chronic kidney disease, 1990-2017: a systematic",
-        "【JAMA 2019 · 慢性肾病与痛风护肾】Chronic Kidney Disease Diagnosis and Management: A Review",
-        "【Nature medicine 2018 · 慢性肾病与痛风护肾】De novo NAD + biosynthetic impairment in acute kidney injury in humans"
+        "《自然·医学》2023 DECIDE-Salt试验：低钠富钾代盐降压与肾病禁忌"
       ],
-      "sourceCount": 7,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 1,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     },
     {
       "slug": "parkinson-sensory-prostate-care",
@@ -1312,16 +1234,10 @@
         "elderly-polypharmacy"
       ],
       "sourceTitles": [
-        "药品说明：左旋多巴卡比多巴",
-        "药品说明：坦索罗辛",
-        "药品说明：非那雄胺",
-        "《柳叶刀》2024：预防痴呆的14项可控风险因素",
-        "【The Lancet 2019 · 帕金森病与运动神经照护】Identification of novel risk loci, causal insights, and heritable risk for Parkinson's d",
-        "【The Lancet 2018 · 帕金森病与运动神经照护】Global, regional, and national burden of Parkinson's disease, 1990-2016: a systematic an",
-        "【The Lancet 2021 · 帕金森病与运动神经照护】Challenges in the diagnosis of Parkinson's disease"
+        "《柳叶刀》2024：预防痴呆的14项可控风险因素"
       ],
-      "sourceCount": 7,
-      "updatedAt": "2026-12-10T02:35:57.931Z"
+      "sourceCount": 1,
+      "updatedAt": "2026-12-15T11:20:05.668Z"
     }
   ]
 }

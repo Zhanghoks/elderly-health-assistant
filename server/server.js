@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const mongoose = require('mongoose');
+const fs = require('fs');
 const path = require('path');
 require('dotenv').config();
 const { mongoConfig } = require('./config/db');
@@ -9,9 +10,12 @@ const ragService = require('./services/ragService');
 const llmWikiService = require('./services/llmWikiService');
 const deepseekConfig = require('./config/deepseek');
 const { assessRiskWithSemantics } = require('./services/semanticRiskService');
+const { requestContext } = require('./middleware/observability');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const HOST = String(process.env.HOST || '127.0.0.1').trim();
+app.use(requestContext);
 
 // 连接 MongoDB（未安装或未启动时自动回退本地演示模式与三层检索）
 mongoose.connect(mongoConfig.uri, mongoConfig.options)
@@ -37,7 +41,7 @@ mongoose.connect(mongoConfig.uri, mongoConfig.options)
     });
   });
 
-// 安全响应头（关闭 CSP：CRA 构建的前端依赖内联脚本，按需再开启）
+// 安全响应头（关闭 CSP：当前前端使用内联启动脚本，后续可按实际资源再收紧）
 app.use(helmet({ contentSecurityPolicy: false }));
 
 // 跨域配置：
@@ -62,6 +66,7 @@ const aiRoutes = require('./routes/aiRoutes');
 const knowledgeRoutes = require('./routes/knowledgeRoutes');
 const speechRoutes = require('./routes/speechRoutes');
 const wikiRoutes = require('./routes/wikiRoutes');
+const errorReportRoutes = require('./routes/errorReportRoutes');
 
 app.get('/api/health', async (req, res) => {
   const dbConnected = mongoose.connection.readyState === 1;
@@ -87,6 +92,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/knowledge', knowledgeRoutes);
 app.use('/api/speech', speechRoutes);
 app.use('/api/wiki', wikiRoutes);
+app.use('/api/client-errors', errorReportRoutes);
 
 // API 404 - 未匹配的 /api 请求返回 JSON 404，避免被 SPA 回退当作页面处理
 app.use('/api', (req, res) => {
@@ -97,23 +103,34 @@ app.use('/api', (req, res) => {
   });
 });
 
-// 静态文件服务 - 生产环境前端文件
-app.use(express.static(path.join(__dirname, 'public')));
-
-// SPA 路由回退 - 所有非 API 请求返回 index.html
-app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
+// 生产环境构建图由 Vite 输出到 client/dist；未构建时只提供 API。
+const clientDist = path.join(__dirname, '../client/dist');
+if (fs.existsSync(path.join(clientDist, 'index.html'))) {
+  app.use(express.static(clientDist));
+  // SPA 路由回退 - 所有非 API 请求返回 index.html
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(clientDist, 'index.html'));
+  });
+}
 
 // Error handling middleware（必须最后注册）
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      success: false,
+      message: '请求内容过大',
+      error_code: 'PAYLOAD_TOO_LARGE',
+      request_id: req.requestId
+    });
+  }
   console.error(err.stack);
-  res.status(500).json({ success: false, message: '服务器内部错误' });
+  res.status(500).json({ success: false, message: '服务器内部错误', request_id: req.requestId });
 });
 
-app.listen(PORT, () => {
-  console.log(`✅ 服务器运行在端口 ${PORT}`);
-  console.log(`📱 请访问 http://localhost:${PORT}`);
+app.listen(PORT, HOST, () => {
+  console.log(`✅ 服务器运行在 ${HOST}:${PORT}`);
+  const displayHost = ['0.0.0.0', '::'].includes(HOST) ? 'localhost' : HOST;
+  console.log(`📱 请访问 http://${displayHost}:${PORT}`);
 });
 
 module.exports = app;

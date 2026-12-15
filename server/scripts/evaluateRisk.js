@@ -3,6 +3,7 @@
 // 用法：node scripts/evaluateRisk.js
 const fs = require('fs');
 const path = require('path');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 const { performance } = require('perf_hooks');
 const { testSet } = require('../data/evaluationSet100');
 const boundaryProbes = require('../data/riskBoundaryProbes');
@@ -210,7 +211,7 @@ function metricTable(label, summary) {
   report.push('- BGE 只在本地运行；服务失败时系统回退原规则，宁可保留可用性，也不能把模型不可用伪装成语义判断成功。');
   report.push('- 本报告只评估风险标签与分流，不评估 LLM 医学答案正确性。');
 
-  const outputPath = path.join(__dirname, '../../docs/风险语义分流评估报告.md');
+  const outputPath = resolveTestReportPath(__dirname, '风险语义分流评估报告.md');
   fs.writeFileSync(outputPath, `${report.join('\n')}\n`, 'utf8');
   console.log(JSON.stringify({
     embeddingHealth,

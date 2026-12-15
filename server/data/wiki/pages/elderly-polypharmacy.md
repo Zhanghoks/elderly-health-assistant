@@ -4,8 +4,8 @@ title: 老年多重用药与服药安全
 category: 用药安全
 riskLevel: high
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 7
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 4
 ---
 
 # 老年多重用药与服药安全
@@ -46,6 +46,3 @@ sourcesCount: 7
 2. 《服药时间的正确选择》 — 合理用药科普指南
 3. 《常见的用药误区》 — 国家卫健委合理用药科普
 4. 《药物与食物的相互作用》 — 临床用药科普共识
-5. 《【JAMA 2018 · 老年多重用药与安全】Effect of a Pharmacist-Led Educational Intervention on Inappropriate Medication Prescrip》 — JAMA (2018) · 被引 287 | https://doi.org/10.1001/jama.2018.16131
-6. 《【Zenodo · Lancet Healthy Longevity 2023 · 痴呆预防与认知健康】Effects of physical exercise on physical function in older adults in residential c》 — Zenodo · Lancet Healthy Longevity (2023) | https://doi.org/10.1016/S2666-7568(23)00057-0
-7. 《【Zenodo · BMJ Open 2026 · 痴呆预防与认知健康】Study protocol for a hybrid I randomised clinical trial to evaluate an audit and f》 — Zenodo · BMJ Open (2026) | https://doi.org/10.1136/bmjopen-2025-104877

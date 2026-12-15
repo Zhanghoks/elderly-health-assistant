@@ -205,7 +205,7 @@ exports.updatePlan = async (req, res) => {
       updatedData.caloriesBurned = Math.round(d * (intensityMap[i] || 6));
     }
 
-    const updatedPlan = await ExercisePlan.findByIdAndUpdate(id, updatedData, { new: true });
+    const updatedPlan = await ExercisePlan.findByIdAndUpdate(id, updatedData, { returnDocument: 'after' });
 
     res.status(200).json({
       success: true,

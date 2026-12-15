@@ -29,8 +29,8 @@ const knowledgeSchema = new mongoose.Schema({
   },
   sourceType: {
     type: String,
-    enum: ['official', 'guideline', 'dataset', 'drug', 'custom'],
-    default: 'custom', // 数据源分层：official=卫健委/疾控，guideline=专业指南，dataset=社区问答数据集，drug=药品库
+    enum: ['official', 'guideline', 'peer_reviewed', 'drug', 'dataset', 'community_qa', 'custom'],
+    default: 'custom',
     index: true
   },
   riskLevel: {
@@ -112,6 +112,24 @@ const knowledgeSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  // 质量治理字段：来源发布日期与平台“生效时间”分开，适用范围在审批时必填。
+  sourcePublisher: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 160
+  },
+  sourcePublishedAt: Date,
+  applicableScope: {
+    type: String,
+    default: '',
+    trim: true,
+    maxlength: 500
+  },
+  nextReviewAt: {
+    type: Date,
+    index: true
+  },
   assignedReviewers: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
@@ -150,5 +168,6 @@ const knowledgeSchema = new mongoose.Schema({
 
 // 迁移后已验证无重复；防止并发修订生成相同的 knowledgeKey + version。
 knowledgeSchema.index({ knowledgeKey: 1, version: 1 }, { unique: true });
+knowledgeSchema.index({ status: 1, reviewStatus: 1, sourceType: 1 });
 
 module.exports = mongoose.model('Knowledge', knowledgeSchema);

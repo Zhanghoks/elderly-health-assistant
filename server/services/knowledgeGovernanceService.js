@@ -7,8 +7,12 @@ const { assessRisk } = require('./riskService');
 const ragService = require('./ragService');
 const embeddingService = require('./embeddingService');
 const vectorService = require('./vectorService');
+const { validateDraftFields, validateQualityMetadata } = require('./knowledgeQualityService');
 
-const EDITABLE_FIELDS = ['title', 'content', 'category', 'source', 'sourceType', 'sourceUrl', 'authority', 'tags'];
+const EDITABLE_FIELDS = [
+  'title', 'content', 'category', 'source', 'sourceType', 'sourceUrl', 'sourcePublisher',
+  'sourcePublishedAt', 'applicableScope', 'nextReviewAt', 'authority', 'tags'
+];
 
 function governanceError(message, statusCode = 400) {
   const error = new Error(message);
@@ -69,8 +73,11 @@ function prepareKnowledge(data) {
   const prepared = Object.fromEntries(EDITABLE_FIELDS
     .filter((field) => data[field] !== undefined)
     .map((field) => [field, data[field]]));
+  if (prepared.sourceType === undefined) prepared.sourceType = 'custom';
   prepared.contentHash = contentHash(prepared.content);
   prepared.riskLevel = assessRisk(`${prepared.title || ''} ${prepared.content || ''}`).riskLevel;
+  const issues = validateDraftFields(prepared);
+  if (issues.length) throw governanceError(issues.join('；'), 400);
   return prepared;
 }
 
@@ -129,6 +136,12 @@ async function reviewKnowledge(id, decision, { actor, comment = '' } = {}) {
     throw governanceError('提交人不能审核自己创建的版本', 403);
   }
   await assertEligibleReviewer(actor);
+  if (decision === 'approved') {
+    const issues = validateQualityMetadata(entry);
+    if (issues.length) {
+      throw governanceError(`来源质量信息未达标，不能通过审核：${issues.join('；')}`, 400);
+    }
+  }
   if (entry.assignedReviewers?.length && !entry.assignedReviewers.some((id) => String(id) === String(actor))) {
     throw governanceError('该版本已分配给其他审核员', 403);
   }
@@ -156,7 +169,7 @@ async function reviewKnowledge(id, decision, { actor, comment = '' } = {}) {
   const query = { _id: id, status: 'draft', reviewStatus: entry.reviewStatus };
   if (entry.createdBy) query.createdBy = { $ne: actor };
   if (isSecondReview) query.firstReviewedBy = { $eq: entry.firstReviewedBy, $ne: actor };
-  const reviewed = await Knowledge.findOneAndUpdate(query, update, { new: true, runValidators: true });
+  const reviewed = await Knowledge.findOneAndUpdate(query, update, { returnDocument: 'after', runValidators: true });
   if (!reviewed) throw governanceError('审核状态已变化，请刷新后重试', 409);
   await record({
     knowledge: reviewed, action: 'review', actor, reason: normalizedComment, toVersion: reviewed.version,
@@ -186,6 +199,10 @@ async function publishKnowledge(id, { actor, reason = '审核后发布' } = {}) 
   if (!target) throw governanceError('知识条目不存在', 404);
   if (target.status !== 'draft') throw governanceError('只有草稿版本可以发布', 409);
   if (target.reviewStatus !== 'approved') throw governanceError('知识版本尚未完成双人审核，不能发布', 409);
+  const qualityIssues = validateQualityMetadata(target);
+  if (qualityIssues.length) {
+    throw governanceError(`来源质量信息未达标，不能发布：${qualityIssues.join('；')}`, 400);
+  }
   if (!target.firstReviewedBy || !target.reviewedBy || String(target.firstReviewedBy) === String(target.reviewedBy)) {
     throw governanceError('发布前必须保留两名不同审核员的通过记录', 409);
   }
@@ -242,7 +259,7 @@ async function syncKnowledgeEmbedding(id, { actor } = {}) {
           embeddingError: ''
         }
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) throw governanceError('版本状态或正文已变化，请重新生成向量', 409);
     await record({ knowledge: updated, action: 'embedding', actor, toVersion: updated.version, metadata: { status: 'ready', contentHash: expectedHash } });

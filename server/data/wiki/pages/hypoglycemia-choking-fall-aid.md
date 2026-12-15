@@ -4,8 +4,8 @@ title: 低血糖、噎食卡喉与跌倒后应急处理
 category: 急救常识
 riskLevel: emergency
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 6
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 3
 ---
 
 # 低血糖、噎食卡喉与跌倒后应急处理
@@ -46,6 +46,3 @@ sourcesCount: 6
 1. 《低血糖发作的识别与处理》 — 《中国2型糖尿病防治指南》
 2. 《老人噎食（异物卡喉）的急救》 — 急救科普指南
 3. 《老年人跌倒后的正确处理》 — 《老年人跌倒干预技术指南》
-4. 《【Zenodo · International Journal of Con 2026 · 痴呆预防与认知健康】Impact of Polypharmacy on Medication Safety Among Elderly Patients: A Clinical Rev》 — Zenodo · International Journal of Contemporary Research in Multidisciplinary (2026) | https://doi.org/10.5281/zenodo.24715709
-5. 《【Zenodo · 开放数据集 2023 · 痴呆预防与认知健康】Use of the Electronic Medical Record to screen for high-risk geriatric patients in》 — Zenodo · Open Dataset (2023) | https://doi.org/10.5061/dryad.m63xsj470
-6. 《疾病百科：老年人低血糖昏迷》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG

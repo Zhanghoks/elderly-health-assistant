@@ -4,8 +4,8 @@ title: 高血压管理与血压分级
 category: 慢病管理
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 9
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 7
 ---
 
 # 高血压管理与血压分级
@@ -53,5 +53,3 @@ sourcesCount: 9
 5. 《《柳叶刀》2023 CRHCP研究：中国基层规范降压显著降低心血管事件》 — He & Sun et al. (CRHCP), The Lancet (2023) | https://doi.org/10.1016/S0140-6736(22)02603-4
 6. 《《柳叶刀》2021 BPLTTC荟萃分析：高龄老人规范降压同样获益》 — BPLTTC, The Lancet (2021) | https://doi.org/10.1016/S0140-6736(21)01921-8
 7. 《《自然·医学》2025 CRHCP随访：控制高血压可显著降低全因痴呆风险》 — CRHCP Trial, Nature Medicine (2025) | https://doi.org/10.1038/s41591-025-03616-8
-8. 《【JAMA 2018 · 高血压与血管调控】The State of US Health, 1990-2016: Burden of Diseases, Injuries, and Risk Factors Among》 — JAMA (2018) · 被引 1141 | https://doi.org/10.1001/jama.2018.0158
-9. 《【The Lancet 2018 · 高血压与血管调控】Lenvatinib versus sorafenib in first-line treatment of patients with unresectable hepato》 — The Lancet (2018) · 被引 4498 | https://doi.org/10.1016/s0140-6736(18)30207-1

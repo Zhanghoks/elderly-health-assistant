@@ -4,8 +4,8 @@ title: 脑卒中（中风）快速识别与急救
 category: 急救常识
 riskLevel: emergency
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 6
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 3
 ---
 
 # 脑卒中（中风）快速识别与急救
@@ -42,6 +42,3 @@ sourcesCount: 6
 1. 《脑卒中（中风）的快速识别与急救》 — 《中国脑卒中防治指导规范》
 2. 《《柳叶刀·神经病学》2024 GBD研究：脑卒中的主要可干预代谢与环境风险》 — Feigin et al., The Lancet Neurology (2024) | https://doi.org/10.1016/S1474-4422(24)00369-7
 3. 《《柳叶刀·神经病学》2023 WSO委员会：脑卒中一级预防与康复路径》 — Feigin & Owolabi et al., The Lancet Neurology (2023) | https://doi.org/10.1016/S1474-4422(23)00309-6
-4. 《疾病百科：高血压性脑出血》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG
-5. 《疾病百科：脑梗死》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG
-6. 《疾病百科：高血压脑出血》 — GitHub · QASystemOnMedicalKG 中文医学知识图谱 | https://github.com/liuhuanyong/QASystemOnMedicalKG

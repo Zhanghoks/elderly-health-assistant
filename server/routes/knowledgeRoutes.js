@@ -34,7 +34,13 @@ router.get('/', governanceViewer, async (req, res) => {
     if (q && String(q).trim()) {
       const escaped = String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');
-      query.$or = [{ title: regex }, { source: regex }, { tags: regex }];
+      query.$or = [
+        { title: regex },
+        { source: regex },
+        { sourcePublisher: regex },
+        { applicableScope: regex },
+        { tags: regex }
+      ];
     }
 
     const [items, total] = await Promise.all([

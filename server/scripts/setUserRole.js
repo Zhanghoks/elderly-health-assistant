@@ -17,7 +17,7 @@ const ROLES = ['user', 'editor', 'reviewer', 'admin'];
   const user = await User.findOneAndUpdate(
     { username },
     { $set: { role, updatedAt: new Date() } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   if (!user) throw new Error('用户不存在');
   console.log(JSON.stringify({ username: user.username, role: user.role, isActive: user.isActive }, null, 2));

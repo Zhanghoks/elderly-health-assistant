@@ -42,11 +42,12 @@ async function loadVectorDocs() {
   }
 }
 
-async function vectorSearch(question, { topK = 20, topN = topK } = {}) {
+async function vectorSearch(question, { topK = 20, topN = topK, documentFilter = null } = {}) {
   const [docs, queryVector] = await Promise.all([loadVectorDocs(), embeddingService.embedQuery(question)]);
   if (!docs.length) throw new Error('知识库尚无 bge-large-zh-v1.5 有效向量，请先运行批量向量化');
 
   return docs
+    .filter((doc) => !documentFilter || documentFilter(doc))
     .map((doc) => ({ doc, similarity: cosineSimilarity(queryVector, doc.embedding) }))
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, topK)

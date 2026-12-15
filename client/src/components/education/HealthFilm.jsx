@@ -36,6 +36,7 @@ const films = {
 
 const HealthFilm = ({ type }) => {
   const film = films[type] || films['blood-pressure'];
+  const filmUrl = `${import.meta.env.BASE_URL}${film.src.replace(/^\//, '')}`;
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [hasError, setHasError] = useState(false);
@@ -59,7 +60,7 @@ const HealthFilm = ({ type }) => {
             controls
             playsInline
             preload="metadata"
-            src={`${process.env.PUBLIC_URL}${film.src}`}
+            src={filmUrl}
             aria-label={film.title}
             onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
             onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}

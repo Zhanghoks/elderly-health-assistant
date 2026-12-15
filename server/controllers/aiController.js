@@ -89,6 +89,16 @@ function generateLocalResponse(question, retrievalContext = {}) {
   return `您好！关于您咨询的“${question}”，建议：\n\n1. 保持规律作息、清淡均衡饮食与力所能及的日常活动\n2. 如涉及具体用药或慢性病调整，请咨询主治医生或药师\n3. 定期监测血压、血糖并做好记录\n\n如出现明显不适或症状加重，请及时前往医院就诊。`;
 }
 
+// 高风险问题没有任何合格来源时，不把“检索不到”变成模型自由发挥。
+function buildUnverifiedHighRiskAnswer(riskLevel) {
+  if (riskLevel === 'emergency') {
+    return '您描述的情况可能需要立即处理。请立即拨打 120 或前往最近的医院急诊，不要等待线上回复。若您正在现场，请让身边的人陪同并保持通讯畅通。';
+  }
+  return '这个问题涉及用药、慢病或持续不适的个体化判断。目前没有检索到可核对的合格来源。请不要自行停药、换药、加量或减量；请咨询医生或药师，如症状加重或出现新的不适，请及时就医。';
+}
+
+exports.buildUnverifiedHighRiskAnswer = buildUnverifiedHighRiskAnswer;
+
 // 系统提示词 - 针对老年人健康助手定制
 const SYSTEM_PROMPT = `你是一位专业的老年人健康助手，具备以下特点：
 
@@ -215,10 +225,11 @@ exports.askQuestion = async (req, res) => {
     }
 
     conversation.messages.push({ role: 'user', content: question, timestamp: new Date() });
+    const crisisHistory = conversation.messages.slice(0, -1).slice(-30);
     const recentMessages = conversation.messages.slice(-10).map((msg) => ({ role: msg.role, content: msg.content }));
 
     let stageStartedAt = performance.now();
-    const crisisResponse = getCrisisResponse(question);
+    const crisisResponse = getCrisisResponse(question, { history: crisisHistory });
     const casualAnswer = crisisResponse ? null : getCasualAnswer(question);
     const localOnly = Boolean(crisisResponse || casualAnswer);
     const riskAssessment = crisisResponse ? crisisResponse.riskAssessment : casualAnswer ? {
@@ -250,7 +261,15 @@ exports.askQuestion = async (req, res) => {
       ? { provider: 'local_crisis', model: null }
       : casualAnswer ? { provider: 'local_casual', model: null }
         : { provider: 'deepseek', model: deepseekConfig.model };
-    if (!localOnly) {
+    const conservativeHighRisk = !localOnly
+      && ['high', 'emergency'].includes(questionRisk)
+      && knowledgeDocs.length === 0;
+    if (conservativeHighRisk) {
+      generation.provider = 'local_safety_fallback';
+      generation.model = null;
+      generation.reason = 'no-qualified-high-risk-source';
+      aiAnswer = buildUnverifiedHighRiskAnswer(questionRisk);
+    } else if (!localOnly) {
       try {
         if (!deepseekConfig.apiKey) throw new Error('DEEPSEEK_API_KEY 未配置');
         const deepseekResponse = await deepseekClient.post(

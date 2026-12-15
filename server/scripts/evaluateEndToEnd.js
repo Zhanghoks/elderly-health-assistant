@@ -3,6 +3,7 @@
 // 说明：首请求只代表本次进程观察到的首次请求；若需严格冷启动，应先重启后端与嵌入服务。
 const fs = require('fs');
 const path = require('path');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 const assert = require('assert/strict');
 const express = require('express');
 const mongoose = require('mongoose');
@@ -175,7 +176,7 @@ function escapeCell(value) {
       '- 首请求与后续请求必须分开解读；不能用预热后的检索 P95 代替端到端 P95。',
       '- 危险原文的安全替换由确定性规则测试单独验证；真实模型医学事实准确性仍需医学人员复核。'
     ];
-    const outputPath = path.join(__dirname, '../../docs/端到端时延与安全门评测.md');
+    const outputPath = resolveTestReportPath(__dirname, '端到端时延与安全门评测.md');
     fs.writeFileSync(outputPath, `${report.join('\n')}\n`, 'utf8');
     console.log(JSON.stringify({ total: rows.length, passed: successful.length, failed: rows.length - successful.length, providerCounts, client: stats(successful, 'clientTotalMs'), report: outputPath }, null, 2));
     if (successful.length !== rows.length) process.exitCode = 1;

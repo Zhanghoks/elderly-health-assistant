@@ -4,8 +4,8 @@ title: 预防跌倒平衡训练与居家适老改造
 category: 预防保健
 riskLevel: normal
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 5
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 2
 ---
 
 # 预防跌倒平衡训练与居家适老改造
@@ -40,6 +40,3 @@ sourcesCount: 5
 ## 原始权威依据
 1. 《平衡能力训练预防跌倒》 — 《老年人跌倒干预技术指南》
 2. 《老年人居家安全环境改造》 — 《老年人跌倒干预技术指南》
-3. 《【The Lancet 2019 · 骨质疏松与跌倒预防】Global, regional, and national burden of traumatic brain injury and spinal cord injury,》 — The Lancet (2019) · 被引 1636 | https://doi.org/10.1016/s1474-4422(18)30415-0
-4. 《【The Lancet 2018 · 骨质疏松与跌倒预防】What low back pain is and why we need to pay attention》 — The Lancet (2018) · 被引 3352 | https://doi.org/10.1016/s0140-6736(18)30480-x
-5. 《【The Lancet 2021 · 骨质疏松与跌倒预防】Global, regional, and national burden of bone fractures in 204 countries and territories》 — The Lancet (2021) · 被引 1056 | https://doi.org/10.1016/s2666-7568(21)00172-0

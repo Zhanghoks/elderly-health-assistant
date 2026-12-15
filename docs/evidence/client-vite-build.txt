@@ -1,0 +1,87 @@
+
+> elderly-health-assistant-client@1.0.0 build
+> vite build
+
+vite v8.4.3 building client environment for production...
+transforming...
+✓ 4715 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                   0.70 kB │ gzip:   0.47 kB
+dist/assets/ExerciseModule-VKtTVspI.css           0.47 kB │ gzip:   0.25 kB
+dist/assets/DietModule-D1FQctB8.css               0.65 kB │ gzip:   0.29 kB
+dist/assets/DrugInfo-CwujqvaM.css                 1.94 kB │ gzip:   0.68 kB
+dist/assets/MedicationReminder-BkS57PXY.css       2.16 kB │ gzip:   0.71 kB
+dist/assets/KnowledgeWiki-BoQ78Hev.css            6.27 kB │ gzip:   1.55 kB
+dist/assets/KnowledgeGovernance-BbRnuF4B.css      6.36 kB │ gzip:   1.73 kB
+dist/assets/AIAssistant-CnGBfTk7.css              8.91 kB │ gzip:   2.25 kB
+dist/assets/HealthEducation-UFoditpm.css          9.69 kB │ gzip:   2.36 kB
+dist/assets/index-DFdHCm43.css                   24.83 kB │ gzip:   5.57 kB
+dist/assets/styleChecker-BUdFCCKE.js              0.41 kB │ gzip:   0.25 kB
+dist/assets/WarningOutlined-Bn-x8YTR.js           0.60 kB │ gzip:   0.44 kB
+dist/assets/DeleteOutlined-Ch4twXp9.js            0.65 kB │ gzip:   0.45 kB
+dist/assets/CheckCircleOutlined-BXKCbUOg.js       0.70 kB │ gzip:   0.46 kB
+dist/assets/EditOutlined-SLJNbwCo.js              0.71 kB │ gzip:   0.49 kB
+dist/assets/HistoryOutlined-Bdg1hVWW.js           1.17 kB │ gzip:   0.72 kB
+dist/assets/HealthFilm-Cesuk4do.js                3.62 kB │ gzip:   1.97 kB
+dist/assets/divider-CtA8xIhj.js                   4.38 kB │ gzip:   1.66 kB
+dist/assets/statistic-CQ0JPfzm.js                 4.59 kB │ gzip:   1.96 kB
+dist/assets/RetrievalTraceCard-h6eyuxQ1.js        5.16 kB │ gzip:   1.98 kB
+dist/assets/tag-Y7Y51-hp.js                       5.45 kB │ gzip:   2.17 kB
+dist/assets/HealthEducation-B2KA3ypp.js           5.85 kB │ gzip:   3.27 kB
+dist/assets/UserProfile-C5YCIuCc.js               6.91 kB │ gzip:   2.64 kB
+dist/assets/MedicationReminder-BZU0h1uC.js       11.02 kB │ gzip:   4.29 kB
+dist/assets/KnowledgeWiki-CbaBLRSd.js            13.22 kB │ gzip:   5.27 kB
+dist/assets/DietModule-5R0gMQnt.js               13.88 kB │ gzip:   4.53 kB
+dist/assets/progress-RSd_EA1b.js                 15.71 kB │ gzip:   5.74 kB
+dist/assets/ExerciseModule-CXisOEe3.js           15.94 kB │ gzip:   4.86 kB
+dist/assets/message-CzwhTCWu.js                  16.37 kB │ gzip:   6.24 kB
+dist/assets/KnowledgeGovernance-oPOaM8IK.js      22.25 kB │ gzip:   7.71 kB
+dist/assets/pagination-DhRI07sr.js               23.55 kB │ gzip:   7.07 kB
+dist/assets/DrugInfo-BKkBTG-s.js                 25.97 kB │ gzip:   9.75 kB
+dist/assets/modal-D9aIliIv.js                    27.77 kB │ gzip:   9.22 kB
+dist/assets/AIAssistant-B4fc7bRa.js              41.44 kB │ gzip:  15.08 kB
+dist/assets/date-picker-Bu__xhXv.js             103.29 kB │ gzip:  32.61 kB
+dist/assets/PieChart-Cb0eoc5D.js                591.32 kB │ gzip: 162.70 kB
+dist/assets/MedicineScene-B8zC-9-T.js           874.56 kB │ gzip: 234.19 kB
+dist/assets/index-BBBMuW4-.js                 1,440.06 kB │ gzip: 424.71 kB
+
+node.exe : [plugin builtin:vite-reporter] 
+所在位置 行:1 字符: 1
++ & "D:\Node/node.exe" "D:\Node/node_modules/npm/bin/npm-cli.js" run bu ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([plugin builtin:vite-reporter] :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeS
+plitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[EVAL] Use of direct `eval` function is strongly discouraged as it poses security risks and may cause issues with minif
+ication.
+       ╭─[ node_modules/lottie-web/build/player/lottie_svg.js:11559:33 ]
+       │
+ 11559 │       var expression_function = eval('[function _expression_function(){' + val + ';scoped_bm_rt=$bm_rt}]')[0];
+ // eslint-disable-line no-eval
+       │                                 ──┬─  
+       │                                   ╰─── Use of direct `eval` here.
+       │ 
+       │ Help: Consider using indirect eval. For more information, check the documentation: https://rolldown.rs/guide/t
+roubleshooting#avoiding-direct-eval
+───────╯
+
+[EVAL] Use of direct `eval` function is strongly discouraged as it poses security risks and may cause issues with minif
+ication.
+       ╭─[ node_modules/lottie-web/build/player/lottie.js:14422:33 ]
+       │
+ 14422 │       var expression_function = eval('[function _expression_function(){' + val + ';scoped_bm_rt=$bm_rt}]')[0];
+ // eslint-disable-line no-eval
+       │                                 ──┬─  
+       │                                   ╰─── Use of direct `eval` here.
+       │ 
+       │ Help: Consider using indirect eval. For more information, check the documentation: https://rolldown.rs/guide/t
+roubleshooting#avoiding-direct-eval
+───────╯
+
+✓ built in 963ms

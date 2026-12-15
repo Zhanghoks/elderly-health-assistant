@@ -1,11 +1,9 @@
 import axios from 'axios';
 import { getToken, clearAuth } from '../utils/storage';
 
-// 开发环境下，如果配置了 proxy，则不设置 baseURL 或设为 /api
+// 开发环境通过 Vite 代理访问 /api；生产默认为同源，也可用 VITE_API_URL 指向独立后端。
 const request = axios.create({
-  baseURL: process.env.NODE_ENV === 'production' 
-    ? (process.env.REACT_APP_API_URL || '') 
-    : '', 
+  baseURL: import.meta.env.VITE_API_URL || '',
   timeout: 10000,
 });
 

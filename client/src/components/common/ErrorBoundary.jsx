@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExclamationCircleOutlined, HomeOutlined, ReloadOutlined } from '@ant-design/icons';
+import { isChunkLoadError, recoverFromChunkLoadError, reportClientError } from '../../utils/errorReporting';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -13,6 +14,8 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error('页面渲染异常:', error, info);
+    reportClientError({ source: 'react-error-boundary', error, route: window.location.pathname });
+    if (isChunkLoadError(error)) recoverFromChunkLoadError();
   }
 
   render() {
@@ -29,6 +32,7 @@ class ErrorBoundary extends React.Component {
               onClick={() => {
                 this.setState({ hasError: false });
                 if (this.props.onHome) this.props.onHome();
+                else window.location.assign('/');
               }}
             >
               <HomeOutlined /> 返回首页

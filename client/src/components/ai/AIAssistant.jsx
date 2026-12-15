@@ -79,8 +79,10 @@ const AIAssistant = () => {
   const messagesEndRef = useRef(null);
   const {
     isListening,
+    isRecognizing,
     interimText,
     recognitionSupported,
+    officialRecognitionSupported,
     startListening,
     stopListening,
     speechSupported,
@@ -410,10 +412,14 @@ const AIAssistant = () => {
         </div>
 
         <div className="voice-input-region">
-          {isListening && (
+          {(isListening || isRecognizing) && (
             <div className="voice-status" role="status" aria-live="polite">
               <span className="listening-dot" aria-hidden="true" />
-              <span>{interimText ? `正在识别：${interimText}` : '正在聆听，请说出您的健康问题…'}</span>
+              <span>
+                {isRecognizing
+                  ? '正在识别语音，请稍等…'
+                  : interimText ? `正在识别：${interimText}` : '正在聆听，请说出您的健康问题…'}
+              </span>
             </div>
           )}
           <div className="input-container">
@@ -431,16 +437,16 @@ const AIAssistant = () => {
               disabled={loading}
               aria-label="健康问题输入框"
             />
-            <Tooltip title={recognitionSupported ? '点击开始，再次点击结束；识别后可修改文字' : '当前浏览器不支持语音输入，请使用最新版 Edge 或 Chrome'}>
+            <Tooltip title={recognitionSupported ? '点击开始，再次点击结束；识别后可修改文字' : '当前浏览器不支持语音输入，请使用键盘输入'}>
               <Button
                 icon={isListening ? <PauseOutlined /> : <AudioOutlined />}
                 onClick={isListening ? stopListening : startListening}
-                disabled={loading || !recognitionSupported}
+                disabled={loading || !recognitionSupported || isRecognizing}
                 size="large"
                 className={`voice-record-button${isListening ? ' is-listening' : ''}`}
-                aria-label={isListening ? '停止语音输入' : '开始语音输入'}
+                aria-label={isRecognizing ? '正在识别语音' : isListening ? '停止语音输入' : '开始语音输入'}
               >
-                {isListening ? '停止' : '语音输入'}
+                {isRecognizing ? '识别中' : isListening ? '停止' : '语音输入'}
               </Button>
             </Tooltip>
             <Button
@@ -456,7 +462,9 @@ const AIAssistant = () => {
             </Button>
           </div>
           <div className="voice-help">
-            {recognitionSupported ? '语音输入需要麦克风权限；识别结果不会自动发送。' : '当前浏览器不支持语音输入，请使用键盘输入。'}
+            {recognitionSupported
+              ? `${officialRecognitionSupported ? '语音输入优先使用官方识别，失败时自动切换浏览器识别' : '语音输入使用浏览器识别'}；需要麦克风权限，识别结果不会自动发送。`
+              : '当前浏览器不支持语音输入，请使用键盘输入。'}
             {speechSupported ? ' 每条回答均可单独播放。' : ' 当前浏览器不支持语音播报。'}
           </div>
         </div>

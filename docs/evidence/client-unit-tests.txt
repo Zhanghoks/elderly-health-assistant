@@ -1,0 +1,14 @@
+
+> elderly-health-assistant-client@1.0.0 test
+> vitest run
+
+
+ RUN  v5.1.2 C:/Users/风/Desktop/老年人健康智能助手/elderly-health-assistant-main/elderly-health-assistant-main/client
+
+ ✓ src/utils/audioEncoding.test.js (1 test) 3ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  19:55:15
+   Duration  201ms (import 44%, transform 28%, worker 19%, tests 9%, environment 1%)
+

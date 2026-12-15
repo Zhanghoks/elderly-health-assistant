@@ -4,8 +4,8 @@ title: 阿司匹林、胰岛素与家庭药箱管理
 category: 用药安全
 riskLevel: high
 authority: 2
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 6
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 3
 ---
 
 # 阿司匹林、胰岛素与家庭药箱管理
@@ -45,6 +45,3 @@ sourcesCount: 6
 1. 《阿司匹林的用药注意事项》 — 药品说明书及临床用药共识
 2. 《胰岛素的正确使用与保存》 — 《中国糖尿病药物注射技术指南》
 3. 《家庭药品的储存与清理》 — 合理用药科普指南
-4. 《药品说明：阿司匹林》 — 药品数据库
-5. 《【JAMA 2018 · 老年多重用药与安全】Effect of a Pharmacist-Led Educational Intervention on Inappropriate Medication Prescrip》 — JAMA (2018) · 被引 287 | https://doi.org/10.1001/jama.2018.16131
-6. 《【Zenodo · Lancet Healthy Longevity 2023 · 痴呆预防与认知健康】Effects of physical exercise on physical function in older adults in residential c》 — Zenodo · Lancet Healthy Longevity (2023) | https://doi.org/10.1016/S2666-7568(23)00057-0

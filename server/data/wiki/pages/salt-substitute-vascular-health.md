@@ -4,8 +4,8 @@ title: 《自然·医学》低钠富钾代盐与高龄降压循证
 category: 慢病管理
 riskLevel: high
 authority: 3
-updatedAt: 2026-12-10T02:35:57.931Z
-sourcesCount: 6
+updatedAt: 2026-12-15T11:20:05.668Z
+sourcesCount: 3
 ---
 
 # 《自然·医学》低钠富钾代盐与高龄降压循证
@@ -42,6 +42,3 @@ sourcesCount: 6
 1. 《《自然·医学》2023 DECIDE-Salt试验：低钠富钾代盐降压与肾病禁忌》 — Yuan & Wu et al., Nature Medicine (2023) | https://doi.org/10.1038/s41591-023-02286-8
 2. 《《柳叶刀》2021 BPLTTC荟萃分析：高龄老人规范降压同样获益》 — BPLTTC, The Lancet (2021) | https://doi.org/10.1016/S0140-6736(21)01921-8
 3. 《控盐减盐的实用技巧》 — 《中国居民膳食指南（2022）》
-4. 《《柳叶刀》2024 ESPRIT研究：高心血管风险人群强化降压获益与安全》 — Liu et al. (ESPRIT Trial), The Lancet (2024) | https://doi.org/10.1016/S0140-6736(24)01028-6
-5. 《《柳叶刀》2023 CRHCP研究：中国基层规范降压显著降低心血管事件》 — He & Sun et al. (CRHCP), The Lancet (2023) | https://doi.org/10.1016/S0140-6736(22)02603-4
-6. 《《柳叶刀》2022：2型糖尿病的现代综合管理与老年防低血糖策略》 — Ahmad et al., The Lancet (2022) | https://doi.org/10.1016/S0140-6736(22)01655-5

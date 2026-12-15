@@ -12,12 +12,15 @@ const KnowledgeGovernanceLog = require('../models/KnowledgeGovernanceLog');
 const knowledgeRoutes = require('../routes/knowledgeRoutes');
 const ragService = require('../services/ragService');
 const { JWT_SECRET } = require('../config/jwt');
+const { resolveTestReportPath } = require('../utils/reportOutput');
 
 const PREFIX = `governance-access-${Date.now()}`;
 const FIXTURE_TITLE = '权限自动化测试饮水条目';
+const INCOMPLETE_FIXTURE_TITLE = `${FIXTURE_TITLE}缺少来源资料`;
 const checks = [];
 const users = {};
 let knowledgeKey = null;
+let incompleteKnowledgeKey = null;
 let server = null;
 
 function pass(name) {
@@ -49,13 +52,19 @@ async function cleanup() {
   if (knowledgeKey) {
     await Knowledge.deleteMany({ knowledgeKey });
     await KnowledgeGovernanceLog.deleteMany({ knowledgeKey });
-  } else {
-    const fixtures = await Knowledge.find({ title: FIXTURE_TITLE }, { knowledgeKey: 1 }).lean();
-    const keys = fixtures.map((entry) => entry.knowledgeKey).filter(Boolean);
-    if (keys.length) {
-      await Knowledge.deleteMany({ knowledgeKey: { $in: keys } });
-      await KnowledgeGovernanceLog.deleteMany({ knowledgeKey: { $in: keys } });
-    }
+  }
+  if (incompleteKnowledgeKey) {
+    await Knowledge.deleteMany({ knowledgeKey: incompleteKnowledgeKey });
+    await KnowledgeGovernanceLog.deleteMany({ knowledgeKey: incompleteKnowledgeKey });
+  }
+  const fixtures = await Knowledge.find(
+    { title: { $in: [FIXTURE_TITLE, INCOMPLETE_FIXTURE_TITLE] } },
+    { knowledgeKey: 1 }
+  ).lean();
+  const keys = fixtures.map((entry) => entry.knowledgeKey).filter(Boolean);
+  if (keys.length) {
+    await Knowledge.deleteMany({ knowledgeKey: { $in: keys } });
+    await KnowledgeGovernanceLog.deleteMany({ knowledgeKey: { $in: keys } });
   }
   await User.deleteMany({ username: { $regex: '^governance-access-' } });
   ragService.invalidateCache();
@@ -104,7 +113,17 @@ async function cleanup() {
 
   response = await request(baseUrl, 'POST', '/', {
     token: users.editor.token,
-    body: { title: FIXTURE_TITLE, content: '权限自动化测试内容：老人应少量多次饮水。', category: '预防保健' }
+    body: {
+      title: FIXTURE_TITLE,
+      content: '权限自动化测试内容：老人应少量多次饮水。',
+      category: '预防保健',
+      source: '权限自动化测试',
+      sourceType: 'custom',
+      sourcePublisher: '康伴测试团队',
+      sourcePublishedAt: new Date(Date.now() - 7 * 86400000).toISOString(),
+      applicableScope: '仅用于自动化测试，不构成医疗建议',
+      nextReviewAt: new Date(Date.now() + 180 * 86400000).toISOString()
+    }
   });
   assert.equal(response.status, 201);
   const draft = response.body.data;
@@ -112,6 +131,24 @@ async function cleanup() {
   assert.equal(draft.reviewStatus, 'unreviewed');
   assert.equal(String(draft.createdBy), String(users.editor.id));
   pass('编辑可以创建草稿并记录提交人');
+
+  response = await request(baseUrl, 'POST', '/', {
+    token: users.editor.token,
+    body: {
+      title: INCOMPLETE_FIXTURE_TITLE,
+      content: '缺少来源、发布日期和适用范围的测试草稿。',
+      category: '预防保健'
+    }
+  });
+  assert.equal(response.status, 201);
+  incompleteKnowledgeKey = response.body.data.knowledgeKey;
+  response = await request(baseUrl, 'POST', `/${response.body.data._id}/review`, {
+    token: users.reviewer1.token,
+    body: { decision: 'approved', comment: '缺少来源信息时不应通过' }
+  });
+  assert.equal(response.status, 400);
+  assert.match(response.body.message, /来源质量信息未达标/);
+  pass('缺少来源、发布日期、适用范围和复审日期的草稿不能通过审核');
 
   response = await request(baseUrl, 'POST', '/', {
     token: users.reviewer1.token,
@@ -212,7 +249,7 @@ async function cleanup() {
     '- 已提供知识审核工作台和管理员资质核验登记；仍不等于外部医学认证。其他账号的角色可通过 `node scripts/setUserRole.js --username=<用户名> --role=<user|editor|reviewer|admin>` 设置。',
     '- 多文档发布仍未使用副本集事务，测试通过不等于已完成临床审核或生产安全认证。'
   ];
-  const outputPath = path.join(__dirname, '../../docs/审核权限与双人复核报告.md');
+  const outputPath = resolveTestReportPath(__dirname, '审核权限与双人复核报告.md');
   fs.writeFileSync(outputPath, `${report.join('\n')}\n`, 'utf8');
   console.log(JSON.stringify({ passed: checks.length, report: outputPath }, null, 2));
   await mongoose.disconnect();

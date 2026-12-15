@@ -1,0 +1,108 @@
+{
+  "checks": [
+    {
+      "name": "登录页展示醒目游客入口",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "375px 登录页无横向滚动",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "游客直接进入首页",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "游客没有任何登录凭证",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "刷新后保持游客状态",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "游客打卡不写入本地健康记录",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "游客可使用呼吸练习",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "游客可开启大字模式",
+      "passed": true,
+      "details": "16px → 19px"
+    },
+    {
+      "name": "刷新后保留大字模式",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "375px 大字首页无横向滚动",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "游客可访问健康宣教",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "受限功能显示登录说明",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "受限功能不渲染个人模块",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "受限说明可返回游客首页",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "游客可主动退出",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "退出后清除游客状态",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "浏览器无 JavaScript 异常",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "浏览器控制台无错误",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "网络无 4xx / 5xx",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "无失败网络请求",
+      "passed": true,
+      "details": ""
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "httpErrors": [],
+  "requestFailures": []
+}

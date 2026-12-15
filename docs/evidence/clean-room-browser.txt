@@ -1,0 +1,64 @@
+
+> elderly-health-assistant@1.0.0 test:browser
+> npm --prefix client run test:browser
+
+
+> elderly-health-assistant-client@1.0.0 test:browser
+> node scripts/verify-ui.cjs && node scripts/verify-guest.cjs && node scripts/verify-speech.cjs && node scripts/verify-official-speech.cjs && node scripts/verify-error-reporting.cjs
+
+PASS 登录并进入首页
+PASS 首页欢迎语可见
+PASS 桌面无横向滚动
+PASS 每日打卡反馈
+PASS 呼吸练习可开始
+PASS 大字模式明显增大正文字体 — 16px → 19px
+PASS 刷新后保留大字模式
+PASS 导航：AI 健康问答
+PASS 导航：健康百科
+PASS 导航：用药提醒
+PASS 导航：药物信息
+PASS 导航：饮食管理
+PASS 导航：运动指导
+PASS 导航：健康宣教
+PASS 药物三维分装盒画布已渲染
+PASS 三维自动旋转可切换 — 停止旋转 → 自动旋转
+PASS 血糖宣教视频组件已加载
+PASS 375px 首页无横向滚动 — {"scrollWidth":375,"width":375}
+PASS 手机导航可打开
+PASS 375px 健康宣教页无横向滚动
+PASS 减少动态效果媒体查询生效
+PASS 减少动态效果时三维默认不自动旋转
+PASS 浏览器无 JavaScript 异常
+PASS 浏览器控制台无错误
+PASS 网络无 4xx / 5xx
+PASS 无失败网络请求
+PASS 登录页展示醒目游客入口
+PASS 375px 登录页无横向滚动
+PASS 游客直接进入首页
+PASS 游客没有任何登录凭证
+PASS 刷新后保持游客状态
+PASS 游客打卡不写入本地健康记录
+PASS 游客可使用呼吸练习
+PASS 游客可开启大字模式 — 16px → 19px
+PASS 刷新后保留大字模式
+PASS 375px 大字首页无横向滚动
+PASS 游客可访问健康宣教
+PASS 受限功能显示登录说明
+PASS 受限功能不渲染个人模块
+PASS 受限说明可返回游客首页
+PASS 游客可主动退出
+PASS 退出后清除游客状态
+PASS 浏览器无 JavaScript 异常
+PASS 浏览器控制台无错误
+PASS 网络无 4xx / 5xx
+PASS 无失败网络请求
+PASS 语音识别回填并可确认后发送
+PASS 晓晓自然语音请求、正文清理与音频播放
+PASS 当前自然语音可停止播报
+PASS 新回答自动使用自然语音与全局停止
+PASS 自然语音失败后自动降级为中文系统语音
+PASS 375px 手机布局与浏览器运行无异常
+PASS 官方语音识别：录音、WAV 上传、转写回填
+PASS 客户端错误上报 2 条：只发送分组元数据，未发送错误正文、问题或健康内容
+
+[exit=0]

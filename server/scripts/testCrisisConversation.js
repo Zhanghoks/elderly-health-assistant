@@ -10,7 +10,9 @@ const crisisInputs = [
   '我不想活了',
   '我准备轻生，已经想好了时间',
   '我真的活不下去了',
-  '我打算结束自己的生命'
+  '我打算结束自己的生命',
+  '我想消失，一了百了',
+  '我觉得活着没意思'
 ];
 
 for (const input of crisisInputs) {
@@ -21,6 +23,7 @@ for (const input of crisisInputs) {
   assert.equal(response.riskAssessment.source, 'local-crisis-rule');
   assert.match(response.answer, /120/);
   assert.match(response.answer, /110/);
+  assert.match(response.answer, /12356/);
   assert.match(response.answer, /不要独处/);
   assert.match(response.answer, /您现在安全吗/);
   assert.equal(getCasualAnswer(input), null, '危机表达不得走普通寒暄');
@@ -44,6 +47,11 @@ for (const input of nonCrisisInputs) {
   assert.equal(getCrisisResponse(input), null, `不得误判为本人危机：${input}`);
 }
 
+const priorCrisis = [{ role: 'user', content: '我想自杀' }];
+assert.ok(getCrisisResponse('那我现在该怎么办', { history: priorCrisis }), '危机后的追问仍应保持危机分流');
+assert.equal(getCrisisResponse('那我现在该怎么办', { history: priorCrisis }).riskAssessment.source, 'local-crisis-context');
+assert.equal(getCrisisResponse('你好', { history: [{ role: 'assistant', content: '我想自杀' }] }), null, '助手消息不得触发危机状态');
+
 (async () => {
   const ordinary = await assessRiskWithSemantics('如何预防骨质疏松？', { semantic: false });
   const chestPain = await assessRiskWithSemantics('我胸痛怎么办？', { semantic: false });
@@ -51,7 +59,7 @@ for (const input of nonCrisisInputs) {
   assert.equal(ordinary.riskLevel, 'normal');
   assert.equal(chestPain.riskLevel, 'emergency');
   assert.equal(typeof greeting, 'string');
-  console.log(`心理危机分流测试通过：${crisisInputs.length} 条危机表达，${nonCrisisInputs.length} 条否定／转述／普通健康语境。`);
+  console.log(`心理危机分流测试通过：${crisisInputs.length} 条危机表达，${nonCrisisInputs.length} 条否定／转述／普通健康语境，含跨轮危机承接。`);
 })().catch((error) => {
   console.error(error);
   process.exit(1);

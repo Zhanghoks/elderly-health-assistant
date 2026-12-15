@@ -1,5 +1,6 @@
 .ai-assistant-container {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
 }
 
@@ -577,4 +578,6 @@
   .input-container { flex-wrap: wrap; }
   .input-container textarea { flex-basis: 100%; }
   .input-container button { flex: 1; }
+  .ai-assistant-container .module-header__actions { width: 100%; }
+  .ai-assistant-container .module-header__actions .ant-select { width: 100%; min-width: 0 !important; }
 }

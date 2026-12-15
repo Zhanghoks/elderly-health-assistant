@@ -11,9 +11,9 @@ echo "========================================="
 echo "正在更新系统包..."
 sudo yum update -y || sudo apt-get update -y
 
-# 2. 安装 Node.js (v16.x)
+# 2. 安装 Node.js (24.x LTS；Vite 8 需要 Node 20.19+ / 22.12+)
 echo "正在安装 Node.js..."
-curl -fsSL https://rpm.nodesource.com/setup_16.x | sudo bash - || curl -fsSL https://deb.nodesource.com/setup_16.x | sudo -E bash -
+curl -fsSL https://rpm.nodesource.com/setup_24.x | sudo bash - || curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo yum install -y nodejs || sudo apt-get install -y nodejs
 
 # 3. 安装 MongoDB
@@ -55,13 +55,9 @@ echo "正在配置防火墙..."
 if command -v firewall-cmd &> /dev/null; then
     sudo firewall-cmd --permanent --add-service=http
     sudo firewall-cmd --permanent --add-service=https
-    sudo firewall-cmd --permanent --add-port=3000/tcp
-    sudo firewall-cmd --permanent --add-port=5000/tcp
     sudo firewall-cmd --reload
 else
     sudo ufw allow 'Nginx Full'
-    sudo ufw allow 3000/tcp
-    sudo ufw allow 5000/tcp
     sudo ufw enable
 fi
 
