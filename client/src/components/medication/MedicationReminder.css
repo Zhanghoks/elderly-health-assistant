@@ -1,0 +1,126 @@
+.medication-reminder {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.medication-date-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--layer-wiki-border);
+  border-radius: 18px;
+  color: var(--color-brand-deep);
+  background: var(--color-brand-soft);
+}
+
+.medication-date-banner > .anticon { flex: 0 0 auto; font-size: 28px; }
+.medication-date-banner > div { flex: 1; min-width: 0; }
+.medication-date-banner strong { display: block; margin-bottom: 4px; font-size: 19px; }
+.medication-date-banner span { display: block; color: var(--color-text); line-height: 1.6; }
+.medication-date-banner .ant-btn { flex: 0 0 auto; }
+
+.med-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.med-card .ant-card-body {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+}
+
+.med-card__title {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.med-card__icon {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--color-brand-soft);
+  color: var(--color-brand);
+  font-size: 22px;
+}
+
+.med-card__title h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: var(--color-text);
+}
+
+.med-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.med-card__times {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-warm);
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.med-time-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.med-card__dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.med-card__note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+  color: #7c4014;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.med-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-warm);
+}
+
+.App--large .med-card__title h3 { font-size: 22px; }
+.App--large .med-card__note,
+.App--large .med-card__dates { font-size: 16px; }
+
+@media (max-width: 820px) {
+  .med-card-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .medication-date-banner { align-items: flex-start; flex-wrap: wrap; padding: 16px; }
+  .medication-date-banner > div { flex-basis: calc(100% - 48px); }
+  .medication-date-banner .ant-btn { width: 100%; }
+}

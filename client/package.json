@@ -1,0 +1,50 @@
+{
+  "name": "elderly-health-assistant-client",
+  "version": "1.0.0",
+  "description": "老年人健康智能助手前端应用",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node scripts/dev.js",
+    "dev": "node scripts/dev.js",
+    "build": "cross-env GENERATE_SOURCEMAP=false REACT_APP_API_URL= react-scripts build",
+    "test": "react-scripts test",
+    "test:ui": "node scripts/verify-ui.cjs",
+    "eject": "react-scripts eject"
+  },
+  "dependencies": {
+    "@lucasmarkes/hairline": "^0.5.1",
+    "@react-three/drei": "^9.122.0",
+    "@react-three/fiber": "^8.18.0",
+    "antd": "^5.10.0",
+    "axios": "^1.6.0",
+    "cross-env": "^10.1.0",
+    "dayjs": "^1.11.10",
+    "gsap": "^3.15.1",
+    "http-proxy-middleware": "^3.0.5",
+    "lottie-react": "^3.1.2",
+    "motion": "^14.14.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.30.2",
+    "react-scripts": "^5.0.1",
+    "recharts": "^2.15.4",
+    "three": "^0.182.0"
+  },
+  "proxy": "http://localhost:5001",
+  "homepage": "./",
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

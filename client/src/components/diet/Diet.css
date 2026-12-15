@@ -1,0 +1,38 @@
+/* 饮食管理：统一暖色卡片与表格滚动隔离 */
+.diet-module,
+.diet-plan,
+.nutrition-tracker {
+  min-width: 0;
+}
+
+.diet-plan .ant-tabs,
+.diet-plan .ant-tabs-content-holder,
+.diet-plan .ant-tabs-tabpane,
+.diet-plan .ant-space,
+.diet-plan .ant-space-item,
+.diet-plan .ant-table-wrapper,
+.nutrition-tracker .ant-space,
+.nutrition-tracker .ant-space-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.diet-plan .ant-table-content {
+  overscroll-behavior-inline: contain;
+}
+
+.nutrition-tracker .ant-card {
+  border-radius: 18px;
+  border: 1px solid var(--border-warm);
+  background: var(--bg-elevated);
+}
+
+.nutrition-tracker .ant-alert-description {
+  white-space: pre-wrap;
+  line-height: 1.85;
+  font-size: 16px;
+}
+
+.App--large .nutrition-tracker .ant-alert-description {
+  font-size: 18px;
+}

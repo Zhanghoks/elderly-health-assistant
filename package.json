@@ -1,0 +1,11 @@
+{
+  "name": "elderly-health-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "description": "康伴老年健康助手项目启动入口",
+  "scripts": {
+    "dev": "npm --prefix client run dev --",
+    "start": "npm --prefix client run start --",
+    "build": "npm --prefix client run build"
+  }
+}

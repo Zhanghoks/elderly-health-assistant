@@ -1,0 +1,77 @@
+:root {
+  --bg-canvas: #f6f3ec;
+  --bg-surface: #ffffff;
+  --bg-elevated: #fbf9f4;
+  --border-warm: #eae3d7;
+  --border-strong: #d9cfbe;
+
+  --primitive-teal-900: #134237;
+  --primitive-teal-700: #1b5e4f;
+  --primitive-teal-100: #eaf5f0;
+  --primitive-sage-50: #ffffff;
+  --primitive-sage-100: #f6f3ec;
+  --primitive-ink-900: #1c2622;
+  --primitive-ink-600: #5c6862;
+
+  --color-brand: #1b5e4f;
+  --color-brand-deep: #134237;
+  --color-brand-soft: #eaf5f0;
+  --color-accent: #d97b34;
+  --color-accent-soft: #fdf2e7;
+  --color-surface: #ffffff;
+  --color-page: #f6f3ec;
+  --color-text: #1c2622;
+  --color-muted: #5c6862;
+
+  --shadow-card: 0 10px 32px rgba(27, 46, 39, 0.055);
+  --shadow-lift: 0 18px 44px rgba(27, 46, 39, 0.09);
+
+  --layer-index-fg: #135d7c;
+  --layer-index-bg: #ebf5fa;
+  --layer-index-border: #b6dcee;
+  --layer-wiki-fg: #1b5e4f;
+  --layer-wiki-bg: #eaf5f0;
+  --layer-wiki-border: #aed8c9;
+  --layer-rag-fg: #9a5310;
+  --layer-rag-bg: #fef4e6;
+  --layer-rag-border: #f2ce9d;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-width: 320px;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: var(--bg-canvas);
+  color: var(--color-text);
+  font-size: 16px;
+  line-height: 1.65;
+}
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+a { color: var(--color-brand); }
+button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid #d97b34;
+  outline-offset: 2px;
+}
+::selection { background: #cfe8dc; color: var(--color-brand-deep); }
+code { font-family: "SF Mono", "Cascadia Code", Consolas, monospace; }
+
+.tabular-num,
+.ant-statistic-content-value {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

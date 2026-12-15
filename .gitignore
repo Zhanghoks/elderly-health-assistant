@@ -1,0 +1,50 @@
+# ---- 依赖 ----
+node_modules/
+*/node_modules/
+.venv/
+
+# ---- 构建产物 ----
+client/build/
+server/public/
+build/
+dist/
+
+# ---- 环境变量与密钥（严禁提交） ----
+.env
+.env.local
+.env.*.local
+server/.env
+client/.env
+*.pem
+*.key
+
+# ---- 压缩包 / 备份 ----
+*.rar
+*.zip
+*.7z
+*.tar.gz
+
+# ---- 日志与临时文件 ----
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+
+# ---- 工作临时目录 ----
+_work/
+
+# CMedQA2 数据集（体量大且为非商业许可，不提交）
+server/data/cmedqa/
+
+# 本地嵌入模型缓存（首次运行自动下载）
+server/.cache/
+
+# 本地媒体与浏览器验证环境
+.venv-media/
+media-output/
+verification/
+ffmpeg.exe

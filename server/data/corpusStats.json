@@ -1,0 +1,63 @@
+{
+  "updatedAt": "2026-12-10T02:35:57.760Z",
+  "totalDocs": 1666,
+  "bySourceType": {
+    "custom": 15,
+    "guideline": 416,
+    "drug": 30,
+    "dataset": 1205
+  },
+  "byCategory": {
+    "心理健康": 300,
+    "饮食营养": 217,
+    "预防保健": 262,
+    "急救常识": 167,
+    "运动指导": 128,
+    "慢病管理": 377,
+    "用药安全": 84,
+    "骨骼健康": 131
+  },
+  "byPlatform": {
+    "journals": 393,
+    "zenodo": 233,
+    "githubKg": 450,
+    "githubQa": 599,
+    "official": 0,
+    "drugs": 30
+  },
+  "ingestionRuns": [
+    {
+      "name": "Zenodo",
+      "candidates": 0,
+      "prepared": 0,
+      "inserted": 0,
+      "skippedDup": 0,
+      "totalInDb": 91
+    },
+    {
+      "name": "Europe PMC 顶刊",
+      "candidates": 296,
+      "prepared": 293,
+      "inserted": 293,
+      "skippedDup": 3,
+      "totalInDb": 384
+    },
+    {
+      "name": "GitHub QASystemOnMedicalKG",
+      "scannedCandidates": 2148,
+      "candidates": 450,
+      "prepared": 450,
+      "inserted": 450,
+      "skippedDup": 0,
+      "totalInDb": 834
+    },
+    {
+      "name": "GitHub cMedQA2",
+      "candidates": 600,
+      "prepared": 599,
+      "inserted": 599,
+      "skippedDup": 1,
+      "totalInDb": 1433
+    }
+  ]
+}
