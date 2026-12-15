@@ -54,9 +54,8 @@ const dietPlanSchema = new mongoose.Schema({
   }
 });
 
-dietPlanSchema.pre('save', function(next) {
+dietPlanSchema.pre('save', function() {
   this.updatedAt = new Date();
-  next();
 });
 
 const DietPlan = mongoose.model('DietPlan', dietPlanSchema);

@@ -1,21 +1,18 @@
 // 创建超级管理员账号脚本
+const path = require('path');
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-require('dotenv').config();
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 // 导入 User 模型
 const User = require('../models/User');
 
 // 连接 MongoDB
-const mongoUrl = process.env.MONGODB_URL || 'mongodb://localhost:27017/elderly_health_assistant';
+const mongoUrl = process.env.MONGODB_URI || process.env.MONGODB_URL || 'mongodb://127.0.0.1:27017/elderly_health_assistant';
 
 async function createAdmin() {
   try {
     console.log('正在连接到数据库...');
-    await mongoose.connect(mongoUrl, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true
-    });
+    await mongoose.connect(mongoUrl);
     console.log('✅ 数据库连接成功\n');
 
     // 超级管理员凭证
@@ -28,7 +25,8 @@ async function createAdmin() {
       age: 30,
       gender: '男',
       phone: '13800138000',
-      isActive: true
+      isActive: true,
+      role: 'admin'
     };
 
     // 检查是否已存在
@@ -53,7 +51,6 @@ async function createAdmin() {
     console.log('📝 正在创建管理员账号...');
     console.log('   用户名:', adminData.username);
     console.log('   邮箱:', adminData.email);
-    console.log('   密码: ***' + adminData.password.slice(-4));
     console.log('');
 
     const savedAdmin = await admin.save();
@@ -64,7 +61,6 @@ async function createAdmin() {
     console.log('═══════════════════════════════════════');
     console.log('用户名:', savedAdmin.username);
     console.log('邮箱:', savedAdmin.email);
-    console.log('密码:', adminData.password);
     console.log('名字:', savedAdmin.firstName + ' ' + savedAdmin.lastName);
     console.log('账号ID:', savedAdmin._id);
     console.log('创建时间:', savedAdmin.createdAt);

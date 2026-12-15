@@ -53,9 +53,8 @@ const ExercisePlanSchema = new mongoose.Schema({
 });
 
 // 更新 updatedAt
-ExercisePlanSchema.pre('save', function(next) {
+ExercisePlanSchema.pre('save', function() {
   this.updatedAt = Date.now();
-  next();
 });
 
 // 创建索引以提高查询性能

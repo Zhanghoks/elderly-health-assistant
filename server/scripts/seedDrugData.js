@@ -401,10 +401,7 @@ const drugDataList = [
 async function seedDatabase() {
   try {
     const mongoUrl = process.env.MONGODB_URI || 'mongodb://localhost:27017/elderly_health_assistant';
-    await mongoose.connect(mongoUrl, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true
-    });
+    await mongoose.connect(mongoUrl);
 
     console.log('MongoDB连接成功');
     await DrugInfo.deleteMany({});

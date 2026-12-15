@@ -61,9 +61,8 @@ const ConversationSchema = new mongoose.Schema({
 });
 
 // 更新时自动更新 updatedAt
-ConversationSchema.pre('save', function(next) {
+ConversationSchema.pre('save', function() {
   this.updatedAt = Date.now();
-  next();
 });
 
 // 创建索引优化查询

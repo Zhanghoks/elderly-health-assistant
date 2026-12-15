@@ -30,7 +30,7 @@ npm --prefix server audit  ->  total 0
 - 移除未使用的 `redis` 依赖和相应配置；
 - 通过 `overrides.proxy-addr` 固定到 **2.0.8**；
 - Node 引擎提升为 **>=22.12**；
-- Mongoose 9 兼容性：异步 `pre('save')` 写法、`findByIdAndUpdate` 的 `returnDocument: 'after'`、重复索引告警清理。
+- Mongoose 9 兼容性：异步 `pre('save')` 写法、`findByIdAndUpdate` 的 `returnDocument: 'after'`、重复索引告警清理。2026-12-15 晚首次接入真实 MongoDB 时又发现 `Conversation`、`DietPlan`、`ExercisePlan` 的回调式 `pre('save', next)` 会报 `next is not a function`；已改为无回调同步钩子，并通过真实后端 AI 请求与三个模型的临时数据库保存验证。
 
 ### 前端
 
