@@ -48,3 +48,4 @@ server/.cache/
 media-output/
 verification/
 ffmpeg.exe
+*.jsonl

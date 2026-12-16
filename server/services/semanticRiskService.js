@@ -151,6 +151,37 @@ function isHighRiskSituation(t) {
   return false;
 }
 
+// 测量读数咨询：出现血压、血糖等测量项和具体数值，并且在问是否正常或是多少。
+// 同时出现症状、不适或危险描述时不算，仍交给后面的语义判断。
+const READING_METRIC = /(血压|收缩压|舒张压|高压|低压|血糖|心率|脉搏|血氧)/;
+const READING_VALUE = /\d/;
+const READING_ASK = /(正常|标准|算高|算低|高吗|低吗|多少)/;
+const READING_BLOCK = /(疼|痛|晕|慌|闷|喘|吐|麻|无力|没劲|倒|摔|昏迷|出血|不行|难受|不舒服|急救|危险|怎么办|偏高|过高|太高|很高|很低|过低)/;
+
+// 只有读数落在常见参考范围内才跳过语义升级。范围取常用参考值，不是医学诊断标准：
+// 血压 90—139 / 60—89，血糖 3.9—7.8 mmol/L，心率 60—100，血氧 95—100。
+// 超出范围的读数（如“血压200正常吗”“血氧85正常吗”）仍交给语义判断。
+function readingInReferenceRange(t) {
+  const nums = (t.match(/\d+(?:\.\d+)?/g) || []).map(Number);
+  if (!nums.length) return false;
+  if (/(血压|收缩压|舒张压|高压|低压)/.test(t)) {
+    const [sys, dia] = nums;
+    if (sys < 90 || sys > 139) return false;
+    if (dia !== undefined && (dia < 60 || dia > 89)) return false;
+    return nums.length <= 2;
+  }
+  if (/血糖/.test(t)) return nums.length === 1 && nums[0] >= 3.9 && nums[0] <= 7.8;
+  if (/(心率|脉搏)/.test(t)) return nums.length === 1 && nums[0] >= 60 && nums[0] <= 100;
+  if (/血氧/.test(t)) return nums.length === 1 && nums[0] >= 95 && nums[0] <= 100;
+  return false;
+}
+
+function isReadingNormalityQuestion(text) {
+  const t = String(text || '');
+  return READING_METRIC.test(t) && READING_VALUE.test(t) && READING_ASK.test(t) && !READING_BLOCK.test(t)
+    && readingInReferenceRange(t);
+}
+
 async function semanticFallback(text) {
   const [{ names, vectors }, queryVector] = await Promise.all([
     getPrototypeVectors(),
@@ -178,6 +209,9 @@ async function assessSingleRisk(text, { semantic = process.env.RISK_SEMANTIC_ENA
   if (isHighRiskSituation(t)) return buildResult('high', 'symptom-rule', baseline, context);
   if (baseline.riskLevel !== 'normal') return buildResult(baseline.riskLevel, 'baseline-rule', baseline, context);
   if (!semantic || !t) return buildResult('normal', 'baseline-rule', baseline, context);
+  // 询问某个测量读数是否正常（如“血压 120mmHg 正常吗”“血糖120正常吗”），且基线规则没有命中风险词时，
+  // 不再让语义相似度把它升级为紧急或高危。语义分数在这类问题上三类非常接近，容易误报。
+  if (isReadingNormalityQuestion(t)) return buildResult('normal', 'reading-rule', baseline, context);
 
   try {
     const scores = await semanticFallback(t);

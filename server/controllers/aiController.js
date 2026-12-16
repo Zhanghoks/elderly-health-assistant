@@ -12,6 +12,7 @@ const { assessRiskWithSemantics } = require('../services/semanticRiskService');
 const { finalizeAnswer } = require('../services/answerSafetyService');
 const { getCasualAnswer } = require('../services/casualConversationService');
 const { getCrisisResponse } = require('../services/crisisConversationService');
+const { recordAnonymousQa } = require('../services/anonymousQaLogService');
 
 // 复用到 DeepSeek 的 TCP/TLS 连接，减少连续提问时的握手等待。
 const deepseekClient = axios.create({
@@ -329,6 +330,17 @@ exports.askQuestion = async (req, res) => {
     timing.serverTotalMs = performance.now() - requestStartedAt;
     const roundedTiming = Object.fromEntries(Object.entries(timing).map(([key, value]) => [key, Math.round(value * 10) / 10]));
 
+    // 匿名日志只取分类和耗时字段，不传问题、回答、用户或会话。
+    await recordAnonymousQa({
+      outcome: 'answered',
+      riskLevel: questionRisk,
+      responseType: riskAssessment.responseType,
+      mode,
+      generationProvider: generation.provider,
+      sourceCount: sources.length,
+      timing: roundedTiming
+    });
+
     res.status(200).json({
       success: true,
       message: 'AI 回答成功',
@@ -357,6 +369,11 @@ exports.askQuestion = async (req, res) => {
     });
   } catch (error) {
     console.error('AI 问答错误:', error.message);
+    await recordAnonymousQa({
+      outcome: 'error',
+      mode: req.body?.mode,
+      timing: { serverTotalMs: performance.now() - requestStartedAt }
+    });
     if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
       return res.status(504).json({ success: false, message: 'AI 服务响应超时，请稍后重试', error_code: 'AI_TIMEOUT' });
     }
