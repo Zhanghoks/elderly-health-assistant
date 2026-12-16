@@ -61,7 +61,7 @@ const knowledgeSchema = new mongoose.Schema({
   },
   reviewStatus: {
     type: String,
-    enum: ['unreviewed', 'pending_second_review', 'approved', 'rejected'],
+    enum: ['unreviewed', 'pending_second_review', 'disputed', 'approved', 'rejected'],
     default: 'unreviewed',
     index: true
   },
@@ -101,6 +101,26 @@ const knowledgeSchema = new mongoose.Schema({
   },
   reviewedAt: Date,
   reviewComment: {
+    type: String,
+    default: ''
+  },
+  secondReviewDecision: {
+    type: String,
+    enum: ['approved', 'rejected'],
+    default: undefined
+  },
+  adjudicatedBy: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: undefined
+  },
+  adjudicatedAt: Date,
+  adjudicationDecision: {
+    type: String,
+    enum: ['approved', 'rejected'],
+    default: undefined
+  },
+  adjudicationComment: {
     type: String,
     default: ''
   },

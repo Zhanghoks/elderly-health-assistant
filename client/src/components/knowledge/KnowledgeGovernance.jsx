@@ -14,7 +14,7 @@ import './KnowledgeGovernance.css';
 const STATUS = {
   draft: ['草稿', 'gold'], published: ['已发布', 'green'], deprecated: ['已停用', 'default'],
   unreviewed: ['待初审', 'orange'], pending_second_review: ['待复审', 'blue'],
-  approved: ['双人审核通过', 'green'], rejected: ['已退回', 'red'],
+  approved: ['双人审核通过', 'green'], rejected: ['已退回', 'red'], disputed: ['意见不一致', 'purple'],
   pending: ['待生成', 'orange'], ready: ['向量有效', 'green'], failed: ['生成失败', 'red'],
   verified: ['已登记核验', 'green'], unverified: ['未核验', 'orange']
 };
@@ -236,7 +236,7 @@ export default function KnowledgeGovernance() {
             options={[{ value: 'draft', label: '草稿' }, { value: 'published', label: '已发布' }, { value: 'deprecated', label: '已停用' }, { value: 'all', label: '全部版本' }]} />
           <Select aria-label="按审核状态筛选" allowClear placeholder="全部审核状态" value={filters.reviewStatus}
             onChange={(reviewStatus) => { setPage(1); setFilters((old) => ({ ...old, reviewStatus })); }}
-            options={['unreviewed', 'pending_second_review', 'approved', 'rejected'].map((value) => ({ value, label: STATUS[value][0] }))} />
+            options={['unreviewed', 'pending_second_review', 'disputed', 'approved', 'rejected'].map((value) => ({ value, label: STATUS[value][0] }))} />
           <Select aria-label="按来源类型筛选" allowClear placeholder="全部来源" value={filters.sourceType}
             onChange={(sourceType) => { setPage(1); setFilters((old) => ({ ...old, sourceType })); }}
             options={SOURCE_TYPE_OPTIONS} />
@@ -322,6 +322,7 @@ export default function KnowledgeGovernance() {
       <div className="governance-stats">
         <Card><span>待初审</span><strong>{stats.review?.unreviewed || 0}</strong></Card>
         <Card><span>待复审</span><strong>{stats.review?.pending_second_review || 0}</strong></Card>
+        <Card><span>待裁决</span><strong>{stats.review?.disputed || 0}</strong></Card>
         <Card><span>已发布版本</span><strong>{stats.status?.published || 0}</strong></Card>
         <Card><span>待重建向量</span><strong>{stats.embedding?.pending || 0}</strong></Card>
         <Card><span>逾期任务</span><strong>{stats.overdue || 0}</strong></Card>
@@ -349,6 +350,9 @@ export default function KnowledgeGovernance() {
             <div><dt>审核任务期限</dt><dd>{entry.reviewDueAt ? dayjs(entry.reviewDueAt).format('YYYY-MM-DD') : '未设置'}</dd></div>
             <div><dt>提交人</dt><dd>{person(entry.createdBy)}</dd></div>
             <div><dt>初审／复审</dt><dd>{person(entry.firstReviewedBy)}／{person(entry.reviewedBy)}</dd></div>
+            <div><dt>初审意见</dt><dd>{entry.firstReviewComment || '—'}</dd></div>
+            <div><dt>复审意见</dt><dd>{entry.reviewComment || '—'}</dd></div>
+            {entry.adjudicatedBy && <div><dt>第三人裁决</dt><dd>{person(entry.adjudicatedBy)}：{entry.adjudicationDecision === 'approved' ? '通过' : '退回'}{entry.adjudicationComment ? `，${entry.adjudicationComment}` : ''}</dd></div>}
             <div><dt>正文哈希</dt><dd>{entry.contentHash || '—'}</dd></div>
           </dl>
           {entry.status === 'draft' && missingQualityFields(entry).length > 0 && (
@@ -380,7 +384,12 @@ export default function KnowledgeGovernance() {
                 <Button type="primary" icon={<CheckOutlined />} loading={actionLoading === 'approved'} onClick={() => runAction('approved', 'post', `/api/knowledge/${entry._id}/review`, { decision: 'approved', comment })}>{entry.reviewStatus === 'unreviewed' ? '初审通过' : '复审通过'}</Button>
                 <Button danger icon={<StopOutlined />} loading={actionLoading === 'rejected'} onClick={() => runAction('rejected', 'post', `/api/knowledge/${entry._id}/review`, { decision: 'rejected', comment })}>退回修订</Button>
               </>}
+              {entry.status === 'draft' && entry.reviewStatus === 'disputed' && <>
+                <Button type="primary" icon={<CheckOutlined />} loading={actionLoading === 'adjudicate-approved'} onClick={() => runAction('adjudicate-approved', 'post', `/api/knowledge/${entry._id}/adjudication`, { decision: 'approved', comment })}>裁决通过</Button>
+                <Button danger icon={<StopOutlined />} loading={actionLoading === 'adjudicate-rejected'} onClick={() => runAction('adjudicate-rejected', 'post', `/api/knowledge/${entry._id}/adjudication`, { decision: 'rejected', comment })}>裁决退回</Button>
+              </>}
               {entry.status === 'draft' && entry.reviewStatus === 'approved' && <Button type="primary" icon={<CloudUploadOutlined />} loading={actionLoading === 'publish'} onClick={() => runAction('publish', 'post', `/api/knowledge/${entry._id}/publish`, { reason: comment || '工作台审核发布' })}>发布此版本</Button>}
+              {entry.status === 'deprecated' && entry.reviewStatus === 'approved' && <Button icon={<HistoryOutlined />} loading={actionLoading === 'rollback'} onClick={() => runAction('rollback', 'post', `/api/knowledge/${entry._id}/rollback`, { reason: comment || '工作台回滚' })}>回滚到此版本</Button>}
               {entry.status === 'published' && <>
                 <Tooltip title="按当前正文重新生成向量，防止新旧内容混用"><Button icon={<SyncOutlined />} loading={actionLoading === 'reembed'} onClick={() => runAction('reembed', 'post', `/api/knowledge/${entry._id}/reembed`)}>重建向量</Button></Tooltip>
                 <Button danger icon={<StopOutlined />} loading={actionLoading === 'deprecate'} onClick={() => runAction('deprecate', 'post', `/api/knowledge/${entry._id}/deprecate`, { reason: comment || '工作台停用' }, false)}>停用</Button>

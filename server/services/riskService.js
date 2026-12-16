@@ -36,11 +36,22 @@ const CMEDQA_EXCLUDE_PATTERNS = [
   /(化验单|检查单|报告单|片子|CT|B超|核磁).{0,10}(帮我|给我|麻烦)/ // 报告解读请求
 ];
 
+// “120”既是急救电话，也出现在血压值（120mmHg、120/80）和食用量（120-200克）里。
+// 只有作为拨打、呼叫急救电话出现时，才把“120”计为紧急关键词。
+function mentionsEmergencyCall(text) {
+  const t = String(text || '');
+  if (/^\s*120\s*$/.test(t)) return true;
+  if (/(?:拨打|拨通|呼叫|拨|叫|打|联系)\s*120(?!\d)/.test(t)) return true;
+  if (/(?<!\d)120\s*(?:急救|救护车)/.test(t)) return true;
+  if (/急救电话\s*[:：]?\s*120(?!\d)/.test(t)) return true;
+  return false;
+}
+
 // 评估文本的风险等级
 function assessRisk(text) {
   const t = String(text || '');
 
-  const emergencyHits = EMERGENCY_KEYWORDS.filter((k) => t.includes(k));
+  const emergencyHits = EMERGENCY_KEYWORDS.filter((k) => (k === '120' ? mentionsEmergencyCall(t) : t.includes(k)));
   if (emergencyHits.length > 0) {
     return { riskLevel: 'emergency', matchedKeywords: emergencyHits };
   }
@@ -72,6 +83,7 @@ function shouldExcludeCMedQA(text) {
 
 module.exports = {
   assessRisk,
+  mentionsEmergencyCall,
   getSafetyNotice,
   shouldExcludeCMedQA,
   EMERGENCY_KEYWORDS,

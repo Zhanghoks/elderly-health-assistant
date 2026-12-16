@@ -241,10 +241,42 @@ router.post('/:id/review', reviewerOnly, async (req, res) => {
     });
     const message = entry.reviewStatus === 'pending_second_review'
       ? '初审已通过，等待另一名审核员复核'
+      : entry.reviewStatus === 'disputed' ? '两名审核员意见不一致，等待第三人裁决'
       : entry.reviewStatus === 'approved' ? '双人复核已通过，可以发布' : '审核退回结论已记录';
     res.json({ success: true, message, data: entry });
   } catch (error) {
     handleError(res, error, '知识审核失败');
+  }
+});
+
+router.post('/:id/adjudication', reviewerOnly, async (req, res) => {
+  try {
+    const entry = await governance.adjudicateKnowledge(req.params.id, req.body.decision, {
+      actor: req.user.userId,
+      comment: req.body.comment
+    });
+    const message = entry.reviewStatus === 'approved'
+      ? '第三人裁决通过，可以发布'
+      : '第三人裁决退回，需创建修订版本';
+    res.json({ success: true, message, data: entry });
+  } catch (error) {
+    handleError(res, error, '分歧裁决失败');
+  }
+});
+
+router.post('/:id/rollback', reviewerOnly, async (req, res) => {
+  try {
+    const result = await governance.rollbackKnowledge(req.params.id, {
+      actor: req.user.userId,
+      reason: req.body.reason
+    });
+    res.json({
+      success: true,
+      message: '已回滚到该历史版本；当前发布版本已停用，历史记录保留',
+      data: { published: result.target, deprecated: result.previous || null }
+    });
+  } catch (error) {
+    handleError(res, error, '知识版本回滚失败');
   }
 });
 

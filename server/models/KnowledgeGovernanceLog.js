@@ -15,7 +15,7 @@ const knowledgeGovernanceLogSchema = new mongoose.Schema({
   },
   action: {
     type: String,
-    enum: ['create', 'revise', 'review', 'publish', 'deprecate', 'import', 'migrate', 'assign', 'embedding', 'verify-reviewer'],
+    enum: ['create', 'revise', 'review', 'publish', 'deprecate', 'import', 'migrate', 'assign', 'embedding', 'verify-reviewer', 'adjudicate', 'rollback'],
     required: true,
     index: true
   },
