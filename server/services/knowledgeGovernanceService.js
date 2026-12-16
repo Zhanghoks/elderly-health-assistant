@@ -49,6 +49,21 @@ async function assertEligibleReviewer(userId) {
   return user;
 }
 
+function comparableValue(field, value) {
+  if (value === undefined || value === null || value === '') return '';
+  if (field === 'sourcePublishedAt' || field === 'nextReviewAt') {
+    const time = new Date(value).getTime();
+    return Number.isNaN(time) ? String(value) : String(time);
+  }
+  if (field === 'tags') return JSON.stringify((Array.isArray(value) ? value : []).map((tag) => String(tag)));
+  if (field === 'authority') return String(Number(value));
+  return String(value);
+}
+
+function hasEditableChange(latest, prepared) {
+  return EDITABLE_FIELDS.some((field) => comparableValue(field, latest[field]) !== comparableValue(field, prepared[field]));
+}
+
 function snapshot(doc) {
   return Object.fromEntries(EDITABLE_FIELDS.map((field) => [field, doc[field]]));
 }
@@ -101,8 +116,10 @@ async function reviseKnowledge(id, changes, { actor, reason = '内容修订' } =
   const latest = await Knowledge.findOne({ knowledgeKey: original.knowledgeKey }).sort({ version: -1 });
   const data = { ...snapshot(latest), ...Object.fromEntries(Object.entries(changes).filter(([field]) => EDITABLE_FIELDS.includes(field))) };
   const prepared = prepareKnowledge(data);
-  if (prepared.contentHash === latest.contentHash && prepared.title === latest.title) {
-    throw governanceError('标题和正文均未变化，无需创建新版本', 409);
+  // 只补来源、发布机构、发布日期、适用范围、复审日期等治理字段时，标题和正文不变，
+  // 但仍应生成新的未审核草稿，供双人复核；只有所有可编辑字段都没有变化才拒绝。
+  if (!hasEditableChange(latest, prepared)) {
+    throw governanceError('标题、正文和来源治理字段均未变化，无需创建新版本', 409);
   }
   const draft = await Knowledge.create({
     ...prepared,
