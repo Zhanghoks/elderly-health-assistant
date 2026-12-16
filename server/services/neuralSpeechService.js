@@ -2,6 +2,7 @@
 // 不持久化用户健康回答；服务不可用时由前端自动回退到系统语音。
 const crypto = require('crypto');
 const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
+const { readAzureConfig, openAzureAudioStream } = require('./azureSpeechProvider');
 
 const MAX_TEXT_LENGTH = 2000;
 const CACHE_TTL_MS = 30 * 60 * 1000;
@@ -35,6 +36,10 @@ function pruneCache() {
 }
 
 async function openAudioStream(text) {
+  const azure = readAzureConfig();
+  if (azure.provider === 'azure') {
+    return openAzureAudioStream(text, { voice, rate, escapeSpeechXml });
+  }
   const tts = new MsEdgeTTS({ connectionTimeoutMs: 10000, synthesisTimeoutMs: 30000 });
   try {
     await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
