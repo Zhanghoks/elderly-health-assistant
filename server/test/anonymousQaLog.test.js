@@ -67,3 +67,21 @@ test('关闭开关后不写日志；百分位对空样本返回空', async () =>
   }
   assert.equal(percentile([], 95), null);
 });
+
+test('验收记录导出能读取匿名问答日志，并按服务端总耗时统计', () => {
+  const { summarizeAnonymousLogs } = require('../services/acceptanceRecordService');
+  const lines = [
+    JSON.stringify({ timestamp: '2026-12-16T03:00:00.000Z', outcome: 'answered', riskLevel: 'normal', timing: { serverTotalMs: 10 } }),
+    JSON.stringify({ timestamp: '2026-12-16T03:00:01.000Z', outcome: 'error', question: '不该出现', timing: { serverTotalMs: 30 } }),
+    JSON.stringify({ event: 'http_request', method: 'GET', path: '/api/health', status: 200, durationMs: 2 })
+  ];
+  const summary = summarizeAnonymousLogs(lines);
+  assert.equal(summary.requests, 3);
+  assert.equal(summary.ignored, 0);
+  assert.equal(summary.droppedContentFields, 1);
+  const ask = summary.paths.find((row) => row.path === 'POST /api/ai/ask');
+  assert.equal(ask.count, 2);
+  assert.equal(ask.p50Ms, 10);
+  assert.equal(ask.p95Ms, 30);
+  assert.ok(!JSON.stringify(summary).includes('不该出现'));
+});

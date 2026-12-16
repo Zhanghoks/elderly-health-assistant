@@ -274,6 +274,24 @@ function summarizeAnonymousLogs(lines) {
       ignored += 1;
       continue;
     }
+    // 匿名问答日志没有 event 字段，只有结果、风险等级和分段耗时。
+    // 用服务端总耗时 serverTotalMs 计入，路径记为问答接口，不读取任何正文。
+    const isQaLog = parsed && parsed.event === undefined && parsed.timing
+      && (parsed.outcome === 'answered' || parsed.outcome === 'error');
+    if (isQaLog) {
+      for (const key of Object.keys(parsed)) {
+        if (LOG_DROP_CONTENT.includes(key)) droppedContentFields += 1;
+      }
+      const total = Number(parsed.timing.serverTotalMs);
+      kept.push({
+        requestId: '',
+        method: 'POST',
+        path: '/api/ai/ask',
+        status: parsed.outcome === 'answered' ? 200 : 500,
+        durationMs: Number.isFinite(total) ? total : null
+      });
+      continue;
+    }
     if (!parsed || parsed.event !== 'http_request') {
       ignored += 1;
       continue;
