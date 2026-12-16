@@ -7,6 +7,7 @@ import {
   convertRecordingToWav,
   pickRecorderMimeType
 } from '../../utils/audioEncoding';
+import { splitSpeechSegments } from '../../utils/speechSegments';
 
 const getRecognitionConstructor = () => {
   if (typeof window === 'undefined') return null;
@@ -78,6 +79,7 @@ const useSpeechAssistant = ({ inputValue, setInputValue }) => {
   const speechTaskRef = useRef(0);
   const audioRef = useRef(null);
   const audioUrlRef = useRef(null);
+  const playbackWaitRef = useRef(null);
   const neuralWarningShownRef = useRef(false);
   const mountedRef = useRef(true);
 
@@ -121,6 +123,11 @@ const useSpeechAssistant = ({ inputValue, setInputValue }) => {
     if (audioUrlRef.current) {
       window.URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
+    }
+    if (playbackWaitRef.current) {
+      const finish = playbackWaitRef.current;
+      playbackWaitRef.current = null;
+      finish();
     }
   }, []);
 
@@ -419,27 +426,51 @@ const useSpeechAssistant = ({ inputValue, setInputValue }) => {
       return;
     }
 
-    try {
+    const fetchSegment = async (segment) => {
       const response = await request.post('/api/speech/synthesize',
-        { text: speechText },
+        { text: segment },
         { responseType: 'blob', timeout: 40000 });
-      if (speechTaskRef.current !== taskId) return;
-
-      const blob = response.data instanceof Blob
+      return response.data instanceof Blob
         ? response.data
         : new Blob([response.data], { type: 'audio/mpeg' });
+    };
+
+    const playBlob = (blob) => new Promise((resolve, reject) => {
+      clearAudio();
       const audioUrl = window.URL.createObjectURL(blob);
       audioUrlRef.current = audioUrl;
       const audio = new window.Audio(audioUrl);
       audioRef.current = audio;
-      audio.onended = () => {
-        if (speechTaskRef.current !== taskId) return;
-        clearAudio();
-        setSpeakingId(null);
-        setSpeechProvider(null);
+      let settled = false;
+      const finish = (error) => {
+        if (settled) return;
+        settled = true;
+        if (playbackWaitRef.current === finish) playbackWaitRef.current = null;
+        if (error) reject(error);
+        else resolve();
       };
-      audio.onerror = fallbackToSystem;
-      await audio.play();
+      playbackWaitRef.current = () => finish();
+      audio.onended = () => finish();
+      audio.onerror = () => finish(new Error('audio playback failed'));
+      Promise.resolve(audio.play()).catch((error) => finish(error));
+    });
+
+    try {
+      const segments = splitSpeechSegments(speechText);
+      let pending = fetchSegment(segments[0]);
+      for (let index = 0; index < segments.length; index += 1) {
+        const blob = await pending;
+        if (speechTaskRef.current !== taskId) return;
+        if (index + 1 < segments.length) {
+          pending = fetchSegment(segments[index + 1]);
+          pending.catch(() => {});
+        }
+        await playBlob(blob);
+        if (speechTaskRef.current !== taskId) return;
+      }
+      clearAudio();
+      setSpeakingId(null);
+      setSpeechProvider(null);
     } catch (error) {
       fallbackToSystem();
     }
