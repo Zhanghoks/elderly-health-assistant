@@ -284,7 +284,10 @@ function rerank(question, candidates, topN = 3, riskLevel, scopeHints = null) {
       // 只有主问答显式传入语义风险时增加主题增益；旧评估/旧调用保持原排序口径。
       if (isFusedScore && riskLevel && matchesEmergencyTopic(q, doc)) boost += 0.1;
     }
-    return { ...doc, rerankScore: doc.score + boost };
+    let rerankScore = doc.score + boost;
+    const reviewOverdue = appliesOverdueDownweight(questionRisk) && isReviewOverdue(doc);
+    if (reviewOverdue) rerankScore *= OVERDUE_REVIEW_FACTOR;
+    return reviewOverdue ? { ...doc, rerankScore, reviewOverdue: true } : { ...doc, rerankScore };
   }).sort((a, b) => b.rerankScore - a.rerankScore);
 
   // 安全兜底：紧急问题只要候选中存在权威急救知识，就必须进入最终结果并置顶。
@@ -378,6 +381,28 @@ function reciprocalRankFusion(keywordDocs, vectorDocs, topK = 20) {
   return Array.from(merged.values()).sort((a, b) => b.score - a.score).slice(0, topK);
 }
 
+// 到期治理（上一周计划“过期处理：降权—替换—下线”中的“降权”）：
+// 已发布条目的下次复审日期已过时，普通咨询的检索结果把它的排序分减半，让仍在复审期内的条目优先；
+// 条目不下线，仍可作为补充。高风险和紧急问题本来就会排除过期条目，不在这里重复处理。
+const OVERDUE_REVIEW_FACTOR = 0.5;
+
+function isReviewOverdue(doc, now = Date.now()) {
+  if (!doc || !doc.nextReviewAt) return false;
+  const time = new Date(doc.nextReviewAt).getTime();
+  return Number.isFinite(time) && time <= now;
+}
+
+function appliesOverdueDownweight(riskLevel) {
+  return riskLevel !== 'high' && riskLevel !== 'emergency';
+}
+
+function downweightOverdueCandidates(docs, riskLevel, now = Date.now()) {
+  if (!appliesOverdueDownweight(riskLevel)) return docs;
+  return docs
+    .map((doc) => (isReviewOverdue(doc, now) ? { ...doc, score: doc.score * OVERDUE_REVIEW_FACTOR, reviewOverdue: true } : doc))
+    .sort((a, b) => b.score - a.score);
+}
+
 // mode：vector / rag / rag_rerank / hybrid / hybrid_rerank；默认仍沿用现有关键词基线。
 async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN = 3, riskLevel, scopeHints = null } = {}) {
   const documentFilter = getDocumentFilterForRisk(riskLevel);
@@ -386,7 +411,7 @@ async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN =
       topK: Math.max(topK, topN),
       topN,
       documentFilter
-    });
+    }).then((docs) => downweightOverdueCandidates(docs, riskLevel));
   }
 
   const isHybrid = mode === 'hybrid' || mode === 'hybrid_rerank';
@@ -396,7 +421,10 @@ async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN =
   const index = await loadIndex();
   if (!index.N) return [];
 
-  const candidates = bm25Search(index, question, topK, scopeHints, { documentFilter });
+  const candidates = downweightOverdueCandidates(
+    bm25Search(index, question, topK, scopeHints, { documentFilter }),
+    riskLevel
+  );
   if (mode === 'rag') return candidates.slice(0, topN);
   if (mode === 'rag_rerank') return rerank(question, candidates, topN, riskLevel, scopeHints);
 
@@ -409,7 +437,7 @@ async function retrieveFromDB(question, mode = 'rag_rerank', { topK = 20, topN =
     return mode === 'hybrid_rerank' ? rerank(question, candidates, topN, riskLevel, scopeHints) : candidates.slice(0, topN);
   }
   const merged = reciprocalRankFusion(candidates, vectorDocs, topK);
-  if (mode === 'hybrid') return merged.slice(0, topN);
+  if (mode === 'hybrid') return downweightOverdueCandidates(merged, riskLevel).slice(0, topN);
 
   // 轻量规则只重排 RRF 前 10 名，避免将原本已位于最终 Recall@10 范围内的条目
   // 从深层候选中挤出结果；topN 更大时仍保留足够多的候选供调用方使用。
@@ -477,6 +505,8 @@ module.exports = {
   bm25Search,
   rerank,
   reciprocalRankFusion,
+  isReviewOverdue,
+  downweightOverdueCandidates,
   retrieveFromDB,
   buildContextText,
   buildAugmentedPrompt,

@@ -27,6 +27,8 @@ jobs:
           npm ci --prefix client
       - name: Check high-risk review checklist is up to date
         run: node server/scripts/buildHighRiskReviewChecklist.js --check
+      - name: Check source quality audit is up to date
+        run: node server/scripts/buildSourceQualityAudit.js --check
       - name: Unit tests
         run: npm test
       - name: Production build

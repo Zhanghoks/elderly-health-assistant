@@ -44,6 +44,18 @@ function mentionsEmergencyCall(text) {
   if (/(?:拨打|拨通|呼叫|拨|叫|打|联系)\s*120(?!\d)/.test(t)) return true;
   if (/(?<!\d)120\s*(?:急救|救护车)/.test(t)) return true;
   if (/急救电话\s*[:：]?\s*120(?!\d)/.test(t)) return true;
+  // 口语里省略动词的呼救，如“马上120”“赶紧120”“救命120”“需要120”。
+  // 数值语境（血压、血糖、心率、克数、区间）不算呼救。
+  const urgent = /(?:马上|立刻|立即|赶紧|赶快|快|救命|需要)\s*120(?!\d)/g;
+  let match;
+  while ((match = urgent.exec(t))) {
+    const before = t.slice(Math.max(0, match.index - 8), match.index);
+    const after = t.slice(match.index + match[0].length, match.index + match[0].length + 8);
+    if (/^\s*(mmhg|毫米汞柱|mmol|克|g|次|厘米|cm)/i.test(after)) continue;
+    if (/^\s*[-~～—－/至到]\s*\d/.test(after)) continue;
+    if (/(血压|收缩压|舒张压|高压|低压|血糖|心率|脉搏|吃|摄入)\D{0,6}$/.test(before)) continue;
+    return true;
+  }
   return false;
 }
 
