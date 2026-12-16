@@ -87,7 +87,7 @@ const longAnswer = '高血压患者平时可以适量散步，每次二十到三
   assert.equal(await page.evaluate(() => window.__playedAudioUrls.length), 1, '下一段要等当前段播完');
   console.log('PASS 长回答先播放第一段，并预取后续分段');
 
-  await page.evaluate(() => window.__audioInstances[0].end());
+  await page.evaluate(() => window.__audioInstances[window.__audioInstances.length - 1].end());
   await page.waitForFunction(() => window.__playedAudioUrls.length >= 2);
   console.log('PASS 第一段结束后继续播放下一段');
 

@@ -34,22 +34,35 @@ function pruneCache() {
   }
 }
 
-async function createAudio(text) {
+async function openAudioStream(text) {
   const tts = new MsEdgeTTS({ connectionTimeoutMs: 10000, synthesisTimeoutMs: 30000 });
   try {
     await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
     const { audioStream } = await tts.toStream(escapeSpeechXml(text), { rate });
+    return {
+      audioStream,
+      close: () => tts.close()
+    };
+  } catch (error) {
+    await tts.close();
+    throw error;
+  }
+}
+
+async function createAudio(text) {
+  const opened = await openAudioStream(text);
+  try {
     const chunks = [];
-    for await (const chunk of audioStream) chunks.push(Buffer.from(chunk));
+    for await (const chunk of opened.audioStream) chunks.push(Buffer.from(chunk));
     const audio = Buffer.concat(chunks);
     if (audio.length < 1000) throw new Error('语音服务返回了空音频');
     return audio;
   } finally {
-    await tts.close();
+    await opened.close();
   }
 }
 
-async function synthesizeSpeech(rawText) {
+function normalizeSpeechText(rawText) {
   const text = String(rawText || '').trim();
   if (!text) {
     const error = new Error('播报内容不能为空');
@@ -61,20 +74,36 @@ async function synthesizeSpeech(rawText) {
     error.status = 400;
     throw error;
   }
+  return text;
+}
 
+function cacheKey(text) {
+  return crypto.createHash('sha256').update(`${voice}|${rate}|${text}`).digest('hex');
+}
+
+function readCache(key) {
   pruneCache();
-  const key = crypto.createHash('sha256').update(`${voice}|${rate}|${text}`).digest('hex');
   const cached = cache.get(key);
-  if (cached) {
-    cache.delete(key);
-    cache.set(key, cached);
-    return { audio: cached.audio, cached: true, voice };
-  }
+  if (!cached) return null;
+  cache.delete(key);
+  cache.set(key, cached);
+  return cached.audio;
+}
+
+function writeCache(key, audio) {
+  cache.set(key, { audio, createdAt: Date.now() });
+  pruneCache();
+}
+
+async function synthesizeSpeech(rawText) {
+  const text = normalizeSpeechText(rawText);
+  const key = cacheKey(text);
+  const cached = readCache(key);
+  if (cached) return { audio: cached, cached: true, voice };
 
   if (!pending.has(key)) {
     const request = createAudio(text).then((audio) => {
-      cache.set(key, { audio, createdAt: Date.now() });
-      pruneCache();
+      writeCache(key, audio);
       return audio;
     }).finally(() => pending.delete(key));
     pending.set(key, request);
@@ -83,8 +112,46 @@ async function synthesizeSpeech(rawText) {
   return { audio, cached: false, voice };
 }
 
+// 流式合成：缓存命中或已有相同请求时，直接给出完整音频。
+// 否则把合成过程中的音频块交给调用方，收齐后再写入缓存。
+async function synthesizeSpeechStream(rawText) {
+  const text = normalizeSpeechText(rawText);
+  const key = cacheKey(text);
+  const cached = readCache(key);
+  if (cached) return { cached: true, voice, audio: cached };
+
+  if (pending.has(key)) {
+    const audio = await pending.get(key);
+    return { cached: true, voice, audio };
+  }
+
+  const opened = await openAudioStream(text);
+  let settle;
+  const ready = new Promise((resolve, reject) => {
+    settle = { resolve, reject };
+  });
+  ready.catch(() => {});
+  pending.set(key, ready);
+  return {
+    cached: false,
+    voice,
+    audioStream: opened.audioStream,
+    close: opened.close,
+    finish(audio) {
+      if (audio.length >= 1000) writeCache(key, audio);
+      settle.resolve(audio);
+      pending.delete(key);
+    },
+    fail(error) {
+      settle.reject(error);
+      pending.delete(key);
+    }
+  };
+}
+
 module.exports = {
   synthesizeSpeech,
+  synthesizeSpeechStream,
   escapeSpeechXml,
   MAX_TEXT_LENGTH
 };
